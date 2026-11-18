@@ -43,4 +43,9 @@ linux:
   # and electron-builder's Linux default is the lowercased name. It also names the embedded .desktop file.
   executableName: HumanLayerElectronLocal
   category: Development
+  # PNG set made from assets/icon.icns. Without it, electron-builder converts the .icns with a
+  # WebAssembly tool started via process.execPath, which hangs when the build runs under `bun --bun`.
+  # Regenerate after changing the icon, with Node:
+  #   node ~/.cache/electron-builder/icons@*/icons-bundle-*/icon-tool.js --input=$PWD/assets/icon.icns --format=set --out=$PWD/assets/icons
+  icon: assets/icons
   artifactName: ${productName}-${version}-${arch}.${ext}
