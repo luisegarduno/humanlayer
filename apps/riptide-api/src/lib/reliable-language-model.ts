@@ -1,4 +1,4 @@
-import { anthropic } from '@ai-sdk/anthropic'
+import { anthropic, createAnthropic } from '@ai-sdk/anthropic'
 import { openai } from '@ai-sdk/openai'
 import type { LanguageModelV3 } from '@ai-sdk/provider'
 import { createReliableLanguageModel } from '@humanlayer/ai/reliable-language-model'
@@ -8,9 +8,14 @@ import { logger } from '../logger'
 
 type RiptideModelAlias = 'haiku' | 'sonnet'
 
+const ANTHROPIC_MODEL_IDS: Record<RiptideModelAlias, string> = {
+	haiku: 'claude-haiku-4-5',
+	sonnet: 'claude-sonnet-5',
+}
+
 const PRIMARY: Record<RiptideModelAlias, LanguageModelV3> = {
-	haiku: anthropic('claude-haiku-4-5'),
-	sonnet: anthropic('claude-sonnet-5'),
+	haiku: anthropic(ANTHROPIC_MODEL_IDS.haiku),
+	sonnet: anthropic(ANTHROPIC_MODEL_IDS.sonnet),
 }
 
 const SECONDARY: Record<RiptideModelAlias, LanguageModelV3> = {
@@ -53,4 +58,15 @@ export function createRiptideReliableLanguageModel(alias: RiptideModelAlias): La
 			})
 		},
 	})
+}
+
+/**
+ * Task and session titles, next-step extraction, task intent and design-doc open questions.
+ * `FEATURE_ANTHROPIC_API_KEY` scopes a key to these alone: under that name neither the default
+ * providers nor the Claude Code agents the daemon starts can pick it up. Without it, they share
+ * the reliable model like every other feature.
+ */
+export function createFeatureLanguageModel(alias: RiptideModelAlias): LanguageModelV3 {
+	const apiKey = process.env.FEATURE_ANTHROPIC_API_KEY?.trim()
+	return apiKey ? createAnthropic({ apiKey })(ANTHROPIC_MODEL_IDS[alias]) : createRiptideReliableLanguageModel(alias)
 }

@@ -5,7 +5,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 
 import { Sentry } from '../instrument'
 import logger from '../logger'
-import { createRiptideReliableLanguageModel } from './reliable-language-model'
+import { createFeatureLanguageModel } from './reliable-language-model'
 
 export interface SessionTitleGenerationParams {
 	sessionId: string
@@ -50,7 +50,7 @@ async function generateAndPersistSessionTitle(
 ) {
 	try {
 		const title = await generateSessionTitle(prompt, ticketId, taskName, {
-			model: createRiptideReliableLanguageModel('haiku'),
+			model: createFeatureLanguageModel('haiku'),
 		})
 		const [updatedSession] = await db
 			.update(sessions)

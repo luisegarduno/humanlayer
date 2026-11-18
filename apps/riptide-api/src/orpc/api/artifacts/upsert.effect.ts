@@ -15,6 +15,7 @@ import { SlackService } from '../../../effects/services/slack/slack.service'
 import { Sentry } from '../../../instrument'
 import { MAX_TEXT_CONTENT_BYTES } from '../../../lib/constants'
 import { normalizeSubpath } from '../../../lib/normalize-subpath'
+import { createFeatureLanguageModel } from '../../../lib/reliable-language-model'
 import logger from '../../../logger'
 import { effectOrpcBaseOrganizationRequired, requiresBillingEffectMiddleware } from '../../effect-base'
 
@@ -217,7 +218,11 @@ export const upsertApiArtifactProcedure = effectOrpcBaseOrganizationRequired.art
 			return publicUpsertResult
 		}
 
-		return yield* Effect.tryPromise(() => Effect.runPromise(checkIfDesignDocHasOpenQuestions(content))).pipe(
+		return yield* Effect.tryPromise(() =>
+			Effect.runPromise(
+				checkIfDesignDocHasOpenQuestions(content, { model: createFeatureLanguageModel('sonnet') }),
+			),
+		).pipe(
 			Effect.map((questionAnalysis) => ({
 				...publicUpsertResult,
 				designQuestionsResolved: questionAnalysis.numOpenQuestions === 0,

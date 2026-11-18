@@ -1,3 +1,4 @@
+import type { LanguageModelV3 } from '@ai-sdk/provider'
 import * as Sentry from '@sentry/core'
 import { Context, Data, Effect, Layer, Schedule } from 'effect'
 
@@ -45,5 +46,13 @@ export const checkIfDesignDocHasOpenQuestionsWithService = (docContent: string) 
 		),
 	)
 
-export const checkIfDesignDocHasOpenQuestions = (docContent: string) =>
-	checkIfDesignDocHasOpenQuestionsWithService(docContent).pipe(Effect.provide(DesignDocQuestionCounterLive))
+export const checkIfDesignDocHasOpenQuestions = (docContent: string, options: { model?: LanguageModelV3 } = {}) =>
+	checkIfDesignDocHasOpenQuestionsWithService(docContent).pipe(
+		Effect.provide(
+			options.model
+				? Layer.succeed(DesignDocQuestionCounter, {
+						count: (content) => inferDesignDocQuestionCounts(content, options),
+					})
+				: DesignDocQuestionCounterLive,
+		),
+	)

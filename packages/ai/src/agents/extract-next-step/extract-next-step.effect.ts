@@ -1,3 +1,4 @@
+import type { LanguageModelV3 } from '@ai-sdk/provider'
 import type { NextStepSuggestion } from '@humanlayer/db/zodschemas/next-step'
 import * as Sentry from '@sentry/core'
 import { Context, Effect, Layer, Schedule } from 'effect'
@@ -51,7 +52,13 @@ export const extractNextStepEffectWithService = (messageContent: string) =>
 		),
 	)
 
-export const extractNextStepEffect = (messageContent: string) =>
-	extractNextStepEffectWithService(messageContent).pipe(Effect.provide(NextStepExtractorLive))
+export const extractNextStepEffect = (messageContent: string, options: { model?: LanguageModelV3 } = {}) =>
+	extractNextStepEffectWithService(messageContent).pipe(
+		Effect.provide(
+			options.model
+				? Layer.succeed(NextStepExtractor, { extract: (content) => extractNextStep(content, options) })
+				: NextStepExtractorLive,
+		),
+	)
 
 export { NextStepExtractionError }
