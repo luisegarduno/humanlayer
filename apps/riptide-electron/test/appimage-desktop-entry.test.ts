@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -119,6 +119,9 @@ describe('installAppImageDesktopEntry', () => {
 		const appDir = join(root, 'mount')
 		await mkdir(appDir, { recursive: true })
 		await writeFile(join(appDir, desktopName), embeddedEntry)
+		const iconDir = join(appDir, 'usr', 'share', 'icons', 'hicolor', '512x512', 'apps')
+		await mkdir(iconDir, { recursive: true })
+		await writeFile(join(iconDir, 'HumanLayerElectronLocal.png'), 'png')
 		target = { appImagePath, appDir, desktopName, dataHome: join(root, 'data') }
 	})
 
@@ -127,7 +130,7 @@ describe('installAppImageDesktopEntry', () => {
 	})
 
 	it('writes the rendered entry and leaves no temporary file', async () => {
-		await installAppImageDesktopEntry(target, noRefresh)
+		expect(await installAppImageDesktopEntry(target, noRefresh)).toBe('written')
 		expect(await installedEntry()).toBe(appImageDesktopEntry(embeddedEntry, appImagePath))
 		expect(await readdir(join(root, 'data', 'applications'))).toEqual([desktopName])
 	})
@@ -141,16 +144,48 @@ describe('installAppImageDesktopEntry', () => {
 		expect(refreshed).toEqual([join(root, 'data', 'applications')])
 	})
 
+	it('copies the hicolor icons when it writes the entry', async () => {
+		await installAppImageDesktopEntry(target, noRefresh)
+		expect(
+			await readFile(
+				join(root, 'data', 'icons', 'hicolor', '512x512', 'apps', 'HumanLayerElectronLocal.png'),
+				'utf8',
+			),
+		).toBe('png')
+	})
+
+	it('writes nothing, refreshes nothing, and copies nothing when the entry is unchanged', async () => {
+		await installAppImageDesktopEntry(target, noRefresh)
+		const entryPath = join(root, 'data', 'applications', desktopName)
+		await utimes(entryPath, 0, 0)
+		await rm(join(root, 'data', 'icons'), { recursive: true })
+		const refreshed: string[] = []
+
+		const result = await installAppImageDesktopEntry(target, async (applicationsDir) => {
+			refreshed.push(applicationsDir)
+		})
+
+		expect(result).toBe('unchanged')
+		expect((await stat(entryPath)).mtimeMs).toBe(0)
+		expect(refreshed).toEqual([])
+		expect(await readdir(join(root, 'data'))).toEqual(['applications'])
+	})
+
 	it('rewrites the entry after the AppImage moves', async () => {
 		await installAppImageDesktopEntry(target, noRefresh)
-		await installAppImageDesktopEntry({ ...target, appImagePath: '/home/user/Downloads/HL.AppImage' }, noRefresh)
+		expect(
+			await installAppImageDesktopEntry(
+				{ ...target, appImagePath: '/home/user/Downloads/HL.AppImage' },
+				noRefresh,
+			),
+		).toBe('written')
 		expect(await installedEntry()).toContain('\nExec="/home/user/Downloads/HL.AppImage" %U\n')
 	})
 
 	it('rewrites the entry after a version change', async () => {
 		await installAppImageDesktopEntry(target, noRefresh)
 		await writeFile(join(target.appDir, desktopName), embeddedEntry.replace('0.1.12', '0.1.13'))
-		await installAppImageDesktopEntry(target, noRefresh)
+		expect(await installAppImageDesktopEntry(target, noRefresh)).toBe('written')
 		expect(await installedEntry()).toContain('\nX-AppImage-Version=0.1.13\n')
 	})
 
@@ -200,6 +235,7 @@ describe('makeAppImageDesktopEntryInstaller', () => {
 			let installs = 0
 			const installDesktopEntry = yield* makeAppImageDesktopEntryInstaller(target, async () => {
 				installs += 1
+				return 'written' as const
 			})
 			yield* installDesktopEntry
 			yield* installDesktopEntry
@@ -212,6 +248,7 @@ describe('makeAppImageDesktopEntryInstaller', () => {
 			let installs = 0
 			const installDesktopEntry = yield* makeAppImageDesktopEntryInstaller(undefined, async () => {
 				installs += 1
+				return 'written' as const
 			})
 			yield* installDesktopEntry
 			expect(installs).toBe(0)
