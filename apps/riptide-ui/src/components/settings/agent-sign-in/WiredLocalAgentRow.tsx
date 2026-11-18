@@ -6,6 +6,7 @@ import type { CodingAgent } from '@/integrations/desktop/diagnostics'
 
 import { CheckButton } from './CheckButton'
 import { SignInAgentRow, SignInRowActions, SignInRowDetail } from './SignInHost'
+import { WiredHostAgentSignInRow } from './WiredHostAgentSignInRow'
 import { WiredLocalAgentStatus } from './WiredLocalAgentStatus'
 import { WiredProviderSignInCells } from './WiredProviderSignInCells'
 
@@ -26,7 +27,13 @@ export function WiredLocalAgentRow({
 }) {
 	const { isReady, failure } = agentPanelStatus(connection, isChecking)
 	const signInProvider = useInAppSignInProvider(isReady ? agent : null)
+	const codexSignInProvider = useInAppSignInProvider(agent === 'codex' ? 'codex' : null)
 	const recheck = () => onCheck(connection?.path ?? null)
+
+	// The Codex check looks for the HumanLayer CLI, but the daemon signs in to Codex without it,
+	// so offer that sign-in instead of the CLI steps until the check passes.
+	if (codexSignInProvider && localHostId && !isReady && !isChecking)
+		return <WiredHostAgentSignInRow hostId={localHostId} provider={codexSignInProvider} />
 
 	return (
 		<SignInAgentRow name={AGENT_LABELS[agent]}>
