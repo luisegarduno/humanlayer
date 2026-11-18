@@ -6,6 +6,8 @@ import { promisify } from 'node:util'
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import { appImageDesktopEntry } from '../src/deep-links/appimage-desktop-entry'
+
 const execFileAsync = promisify(execFile)
 // Set by `bun run test:appimage`; the regular test run skips this file.
 const appImage = process.env.RIPTIDE_ELECTRON_APPIMAGE ?? ''
@@ -34,5 +36,11 @@ describe.skipIf(appImage === '')('built AppImage', () => {
 		const entry = await readFile(join(extracted, desktopName), 'utf8')
 		expect(entry).toMatch(/^Exec=AppRun /m)
 		expect(entry).toContain('\nMimeType=x-scheme-handler/humanlayer-electron-local;\n')
+	})
+
+	test('appImageDesktopEntry accepts the embedded entry', async () => {
+		const rendered = appImageDesktopEntry(await readFile(join(extracted, desktopName), 'utf8'), appImage)
+		expect(rendered).toContain(`\nExec="${appImage}" %U\n`)
+		expect(rendered).not.toContain('--no-sandbox')
 	})
 })
