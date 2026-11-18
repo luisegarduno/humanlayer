@@ -77,6 +77,7 @@
     "riptide:electron": "bun run --parallel caddy riptide:electron:dev",
     "riptide:electron:dev": "bun --bun turbo run dev --filter @humanlayer/riptide-ui --filter @humanlayer/riptide-cloud --filter @humanlayer/riptide-electron --filter @humanlayer/riptide-api --filter @humanlayer/riptide-electric-proxy --filter @humanlayer/riptide-daemon --env-mode=loose",
     "riptide:electron:package": "bun --bun run --cwd=apps/riptide-electron package:local",
+    "riptide:electron:package:linux": "bun --bun run --cwd=apps/riptide-electron package:local:linux",
     "riptide:electron:package:dev": "bun --bun run --cwd=apps/riptide-electron package:dev",
     "riptide:electron:package:dev:unsigned": "bun --bun run --cwd=apps/riptide-electron package:dev:unsigned",
     "riptide:electron:test": "bun turbo run test --filter @humanlayer/riptide-electron",

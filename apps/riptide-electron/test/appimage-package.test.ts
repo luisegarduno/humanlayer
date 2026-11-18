@@ -1,0 +1,38 @@
+import { execFile } from 'node:child_process'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+
+const execFileAsync = promisify(execFile)
+// Set by `bun run test:appimage`; the regular test run skips this file.
+const appImage = process.env.RIPTIDE_ELECTRON_APPIMAGE ?? ''
+const desktopName = 'HumanLayerElectronLocal.desktop'
+
+describe.skipIf(appImage === '')('built AppImage', () => {
+	let workDir = ''
+	let extracted = ''
+
+	beforeAll(async () => {
+		workDir = await mkdtemp(join(tmpdir(), 'appimage-package-'))
+		await execFileAsync(appImage, ['--appimage-extract', '*.desktop'], { cwd: workDir })
+		extracted = join(workDir, 'squashfs-root')
+	})
+
+	afterAll(async () => {
+		if (workDir !== '') await rm(workDir, { recursive: true, force: true })
+	})
+
+	// Catches desktopName / linux.executableName drift: the install reads $APPDIR/<CHROME_DESKTOP>.
+	test('embeds HumanLayerElectronLocal.desktop', async () => {
+		expect(await readdir(extracted)).toContain(desktopName)
+	})
+
+	test('the entry has Exec=AppRun and the local scheme', async () => {
+		const entry = await readFile(join(extracted, desktopName), 'utf8')
+		expect(entry).toMatch(/^Exec=AppRun /m)
+		expect(entry).toContain('\nMimeType=x-scheme-handler/humanlayer-electron-local;\n')
+	})
+})

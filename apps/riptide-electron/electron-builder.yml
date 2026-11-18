@@ -2,6 +2,9 @@ appId: com.humanlayer.electron.local
 productName: HumanLayerElectronLocal
 extraMetadata:
   version: 0.1.12
+  # Electron sets CHROME_DESKTOP from this on Linux; setAsDefaultProtocolClient registers that name,
+  # and the AppImage desktop-entry install reads $APPDIR/<desktopName>. Must equal linux.executableName + '.desktop'.
+  desktopName: HumanLayerElectronLocal.desktop
 asar: true
 afterPack: ./scripts/set-updater-cache-name.cjs
 publish: null
@@ -30,4 +33,14 @@ mac:
   entitlements: entitlements.mac.plist
   entitlementsInherit: entitlements.mac.plist
   minimumSystemVersion: 11.0.0
+  artifactName: ${productName}-${version}-${arch}.${ext}
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  # Must equal productName: a packaged build resolves its channel from basename(process.execPath),
+  # and electron-builder's Linux default is the lowercased name. It also names the embedded .desktop file.
+  executableName: HumanLayerElectronLocal
+  category: Development
   artifactName: ${productName}-${version}-${arch}.${ext}

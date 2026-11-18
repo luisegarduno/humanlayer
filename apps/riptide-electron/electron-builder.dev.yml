@@ -1,6 +1,10 @@
 extends: electron-builder.yml
 appId: com.humanlayer.electron.dev
 productName: HumanLayerElectronDev
+extraMetadata:
+  desktopName: HumanLayerElectronDev.desktop
+linux:
+  executableName: HumanLayerElectronDev
 protocols:
   - name: HumanLayer Electron Dev
     schemes:
