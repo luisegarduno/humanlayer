@@ -9,7 +9,7 @@
   "scripts": {
     "build": "bun run build:main",
     "build:main": "bun run prepare-node-pty && tsup --config tsup.config.ts",
-    "prepare-node-pty": "chmod +x node_modules/node-pty/prebuilds/darwin-arm64/spawn-helper",
+    "prepare-node-pty": "chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper",
     "dev": "bun run scripts/dev.ts",
     "stage-daemon:local": "bun run scripts/stage-daemon.ts local",
     "stage-daemon:dev": "bun run scripts/stage-daemon.ts dev",
