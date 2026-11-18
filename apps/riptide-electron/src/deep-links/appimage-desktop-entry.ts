@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
 import * as Effect from 'effect/Effect'
@@ -88,19 +88,30 @@ export function runUpdateDesktopDatabase(applicationsDir: string, command = 'upd
 	})
 }
 
+export type AppImageDesktopEntryInstallResult = 'written' | 'unchanged'
+
 export async function installAppImageDesktopEntry(
 	target: AppImageIntegrationTarget,
 	updateDesktopDatabase: (applicationsDir: string) => Promise<void> = runUpdateDesktopDatabase,
-): Promise<void> {
+): Promise<AppImageDesktopEntryInstallResult> {
 	const embeddedEntry = await readFile(join(target.appDir, target.desktopName), 'utf8')
 	const rendered = appImageDesktopEntry(embeddedEntry, target.appImagePath)
 	const applicationsDir = join(target.dataHome, 'applications')
 	const entryPath = join(applicationsDir, target.desktopName)
+	// Any read failure counts as "no entry"; the write below then reports the real problem.
+	const installed = await readFile(entryPath, 'utf8').catch(() => undefined)
+	if (installed === rendered) return 'unchanged'
 	await mkdir(applicationsDir, { recursive: true })
 	// Write then rename, so there is never a half-written entry. A leftover .tmp is overwritten next time.
 	await writeFile(`${entryPath}.tmp`, rendered, { mode: 0o644 })
 	await rename(`${entryPath}.tmp`, entryPath)
 	await updateDesktopDatabase(applicationsDir)
+	// Each build ships the same icon paths (hicolor/<size>/apps/<executableName>.png), so this overwrites in place.
+	await cp(join(target.appDir, 'usr', 'share', 'icons'), join(target.dataHome, 'icons'), {
+		recursive: true,
+		force: true,
+	})
+	return 'written'
 }
 
 /**
@@ -109,22 +120,27 @@ export async function installAppImageDesktopEntry(
  */
 export function makeAppImageDesktopEntryInstaller(
 	target: AppImageIntegrationTarget | undefined,
-	install: (target: AppImageIntegrationTarget) => Promise<void> = installAppImageDesktopEntry,
+	install: (
+		target: AppImageIntegrationTarget,
+	) => Promise<AppImageDesktopEntryInstallResult> = installAppImageDesktopEntry,
 ): Effect.Effect<Effect.Effect<void>> {
 	if (target === undefined) return Effect.succeed(Effect.void)
 	return Effect.tryPromise({
 		try: () => install(target),
 		catch: (cause) => new DeepLinkPlatformError({ operation: 'install_appimage_desktop_entry', cause }),
 	}).pipe(
-		Effect.tap(() =>
-			Effect.logInfo('AppImage desktop entry installed').pipe(
-				Effect.annotateLogs({ desktop_name: target.desktopName }),
+		Effect.tap((result) => Effect.annotateCurrentSpan('result', result)),
+		// The host log does not record span attributes, so the result is also a log annotation.
+		Effect.tap((result) =>
+			Effect.logInfo('AppImage desktop entry checked').pipe(
+				Effect.annotateLogs({ desktop_name: target.desktopName, result }),
 			),
 		),
 		Effect.withSpan('deep_link_platform.install_appimage_desktop_entry'),
 		Effect.tapError((e) => Effect.logError(e)),
 		Effect.tapError((e) => Effect.sync(() => Sentry.captureException(e))),
 		Effect.catchTag('DeepLinkPlatformError', () => Effect.void),
+		Effect.asVoid,
 		Effect.cached,
 	)
 }

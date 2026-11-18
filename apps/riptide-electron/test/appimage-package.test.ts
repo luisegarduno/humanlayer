@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { access, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -20,6 +20,7 @@ describe.skipIf(appImage === '')('built AppImage', () => {
 	beforeAll(async () => {
 		workDir = await mkdtemp(join(tmpdir(), 'appimage-package-'))
 		await execFileAsync(appImage, ['--appimage-extract', '*.desktop'], { cwd: workDir })
+		await execFileAsync(appImage, ['--appimage-extract', 'usr/share/icons/*'], { cwd: workDir })
 		extracted = join(workDir, 'squashfs-root')
 	})
 
@@ -42,5 +43,14 @@ describe.skipIf(appImage === '')('built AppImage', () => {
 		const rendered = appImageDesktopEntry(await readFile(join(extracted, desktopName), 'utf8'), appImage)
 		expect(rendered).toContain(`\nExec="${appImage}" %U\n`)
 		expect(rendered).not.toContain('--no-sandbox')
+	})
+
+	test('ships the hicolor icons the install copies', async () => {
+		const hicolor = join(extracted, 'usr', 'share', 'icons', 'hicolor')
+		const sizes = await readdir(hicolor)
+		expect(sizes.length).toBeGreaterThan(0)
+		for (const size of sizes) {
+			await access(join(hicolor, size, 'apps', 'HumanLayerElectronLocal.png'))
+		}
 	})
 })
