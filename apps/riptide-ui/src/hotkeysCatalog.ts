@@ -75,6 +75,13 @@ export const hotkeysCatalog = {
 				reactHotkeys: resolvePlatformModifier('mod+b'),
 				display: mod(['B']),
 			},
+			// Off a Mac only: Alt+B opens the sidebar if needed and focuses it
+			focusSidebar: {
+				label: 'Focus sidebar',
+				reactHotkeys: 'alt+b',
+				display: alt(['B']),
+				nonMacOnly: true,
+			},
 			hotkeyHelp: { label: 'Open Hotkeys Guide', reactHotkeys: 'shift+?', display: key(['⇧', '?']) },
 			unfocusOrBack: { label: 'Unfocus/back', reactHotkeys: 'escape', display: key(['Esc']) },
 			moveDown: { label: 'Move down', reactHotkeys: 'j,down', display: alternatives([['J'], ['↓']]) },
@@ -322,6 +329,13 @@ export type KeybindingDisplays = {
 	readonly sendMessage: ShortcutDisplay
 }
 
+/** The sidebar footer hint: ⌘B on a Mac, the Alt+B focus shortcut elsewhere. */
+export const sidebarFooterShortcut = formatShortcut(
+	shortcutPlatform === 'mac'
+		? hotkeysCatalog.global.shortcuts.toggleSidebar.display
+		: hotkeysCatalog.global.shortcuts.focusSidebar.display,
+)
+
 /** Resolves a stored configurable binding into platform-aware keycaps. */
 export function resolveKeybindingDisplay(binding: ArchiveKeybinding | SendMessageKeybinding): ShortcutDisplay {
 	switch (binding) {
@@ -397,6 +411,7 @@ export function buildHotkeyHelpGroups(
 			scope: group.scope,
 			shortcuts: Object.entries(group.shortcuts)
 				.filter(([, shortcut]) => !shortcut.desktopOnly || desktop)
+				.filter(([, shortcut]) => !shortcut.nonMacOnly || shortcutPlatform === 'nonMac')
 				.map(([shortcutKey, shortcut]) => ({
 					label: shortcut.label,
 					display: overrides.get(`${groupKey}.${shortcutKey}`) ?? shortcut.display,

@@ -23,6 +23,7 @@ import { useSidebarStore } from '@/hooks/stores/sidebarStore'
 import { useArchiveSessionAction, useArchiveTaskAction } from '@/hooks/useArchiveActions'
 import { useLeftNavHotkeys } from '@/hooks/useLeftNavHotkeys'
 import { useUserInfo } from '@/hooks/useUserInfo'
+import { sidebarFooterShortcut } from '@/hotkeysCatalog'
 import { hasMacWindowControls } from '@/lib/tauri-chrome'
 import { isDesktop } from '@/lib/utils'
 import { useRiptideApi } from '@/orpc/client'
@@ -215,7 +216,7 @@ export function ProjectSidebarFrame({
 				Labels
 			</label>
 			<span className="ml-auto flex items-center gap-1">
-				<KeyboardShortcut size="xs">⌘+B</KeyboardShortcut>
+				<KeyboardShortcut size="xs">{sidebarFooterShortcut}</KeyboardShortcut>
 				<span>toggle</span>
 			</span>
 		</SidebarFooterBar>

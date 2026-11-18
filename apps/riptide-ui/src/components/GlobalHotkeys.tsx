@@ -16,7 +16,7 @@ import { useHotkeyHelpStore } from '@/hooks/stores/hotkeyHelpStore'
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useSidebarStore } from '@/hooks/stores/sidebarStore'
 import { useFocusSidebarFromRoute } from '@/hooks/useFocusSidebarFromRoute'
-import { hotkeysCatalog } from '@/hotkeysCatalog'
+import { hotkeysCatalog, shortcutPlatform } from '@/hotkeysCatalog'
 import { DEFAULT_ZOOM_LEVEL, MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, ZOOM_STEP } from '@/integrations/desktop/zoom'
 import { navigateToSettings } from '@/lib/settings-navigation'
 import { isDesktop } from '@/lib/utils'
@@ -171,6 +171,30 @@ export function GlobalHotkeys() {
 				HOTKEY_SCOPES.TASK_DETAIL,
 				HOTKEY_SCOPES.DRAFT_LAUNCHER,
 			],
+			enableOnFormTags: true,
+			enableOnContentEditable: true,
+			preventDefault: true,
+		},
+	)
+
+	// Focus left sidebar (off macOS only): Alt+B opens it if collapsed, then focuses it
+	useAppHotkeys(
+		hotkeysCatalog.global.shortcuts.focusSidebar.reactHotkeys,
+		(e) => {
+			e.preventDefault()
+			const { sidebarCollapsed, setSidebarCollapsed } = useSidebarStore.getState()
+			if (sidebarCollapsed) setSidebarCollapsed(false)
+			focusSidebarFromRoute()
+		},
+		{
+			scopes: [
+				HOTKEY_SCOPES.ROOT,
+				HOTKEY_SCOPES.SESSIONS_LIST,
+				HOTKEY_SCOPES.SESSION_DETAIL,
+				HOTKEY_SCOPES.TASK_DETAIL,
+				HOTKEY_SCOPES.DRAFT_LAUNCHER,
+			],
+			enabled: shortcutPlatform === 'nonMac',
 			enableOnFormTags: true,
 			enableOnContentEditable: true,
 			preventDefault: true,
