@@ -3,7 +3,7 @@ import type { TaskIntent } from '@humanlayer/schemas/task-intent'
 import { Context, Effect, Layer } from 'effect'
 
 import { Sentry } from '../../../instrument'
-import { createRiptideReliableLanguageModel } from '../../../lib/reliable-language-model'
+import { createFeatureLanguageModel } from '../../../lib/reliable-language-model'
 
 export interface TaskIntentClassifierShape {
 	readonly classify: (text: string) => Effect.Effect<TaskIntent>
@@ -35,7 +35,7 @@ export const TaskIntentClassifierLive = Layer.succeed(
 	TaskIntentClassifier,
 	makeTaskIntentClassifier((text) =>
 		classifyTaskIntent(text, {
-			model: createRiptideReliableLanguageModel('haiku'),
+			model: createFeatureLanguageModel('haiku'),
 		}),
 	),
 )

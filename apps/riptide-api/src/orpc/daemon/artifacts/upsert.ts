@@ -14,6 +14,7 @@ import { SlackService } from '../../../effects/services/slack/slack.service'
 import { Sentry } from '../../../instrument'
 import { MAX_TEXT_CONTENT_BYTES } from '../../../lib/constants'
 import { normalizeSubpath } from '../../../lib/normalize-subpath'
+import { createFeatureLanguageModel } from '../../../lib/reliable-language-model'
 import { stripNullBytes } from '../../../lib/strip-null-bytes'
 import logger from '../../../logger'
 import { daemonBase, requiresDaemonBillingMiddleware } from '../../base'
@@ -279,7 +280,9 @@ export const upsertArtifactProcedure = daemonBase.artifacts.upsert
 			}
 
 			try {
-				const questionCount = await Effect.runPromise(checkIfDesignDocHasOpenQuestions(content))
+				const questionCount = await Effect.runPromise(
+					checkIfDesignDocHasOpenQuestions(content, { model: createFeatureLanguageModel('sonnet') }),
+				)
 				return {
 					...output,
 					designQuestionsResolved: questionCount.numOpenQuestions === 0,

@@ -11,6 +11,10 @@ import logger from './logger'
 import { startManagedDaemon } from './start'
 
 async function main() {
+	// The API's feature-only key arrives through the shared root .env. Drop it before anything
+	// spawns, so the agents, terminals and hooks the daemon starts never inherit it.
+	delete process.env.FEATURE_ANTHROPIC_API_KEY
+
 	// Validate required config - fail fast if macros weren't set at build time
 	const apiOrigin = API_ORIGIN
 	const syncOrigin = SYNC_ORIGIN

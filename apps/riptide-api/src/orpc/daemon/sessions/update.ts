@@ -15,6 +15,7 @@ import { rejectPendingApprovals } from '../../../db/reject-pending-approvals'
 import { canWriteTaskForSession } from '../../../db/task-auth'
 import { ExperimentAnalyticsService } from '../../../effects/services/experiment-analytics/experiment-analytics.service'
 import { Sentry } from '../../../instrument'
+import { createFeatureLanguageModel } from '../../../lib/reliable-language-model'
 import { buildAttributedPrompt } from '../../../lib/session-prompt-attribution'
 import logger from '../../../logger'
 import { daemonBase, requiresDaemonBillingMiddleware } from '../../base'
@@ -448,7 +449,7 @@ async function runExtractionAsync(
 ) {
 	try {
 		const extraction = await Effect.runPromise(
-			extractNextStepEffect(messageContent).pipe(
+			extractNextStepEffect(messageContent, { model: createFeatureLanguageModel('haiku') }).pipe(
 				Effect.catch((error) =>
 					Effect.succeed({
 						parsedAt: Date.now(),
