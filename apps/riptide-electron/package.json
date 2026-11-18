@@ -16,7 +16,9 @@
     "stage-daemon:beta": "bun run scripts/stage-daemon.ts beta",
     "stage-daemon:prod": "bun run scripts/stage-daemon.ts prod",
     "dev:compiled-daemon": "bun run stage-daemon:local && RIPTIDE_ELECTRON_DAEMON_MODE=staged RIPTIDE_ELECTRON_STAGED_DAEMON_PATH=$PWD/resources/bin/riptided bun run dev",
-    "package:local": "bun run stage-daemon:local && RIPTIDE_ELECTRON_PACKAGE_BUILD=true bun run --cwd ../riptide-ui build:electron:local && bun run build:main && electron-builder --mac dir --arm64 --config electron-builder.local.yml --config.mac.identity=null",
+    "build:local-package": "bun run stage-daemon:local && RIPTIDE_ELECTRON_PACKAGE_BUILD=true bun run --cwd ../riptide-ui build:electron:local && bun run build:main",
+    "package:local": "bun run build:local-package && electron-builder --mac dir --arm64 --config electron-builder.local.yml --config.mac.identity=null",
+    "package:local:linux": "bun run build:local-package && electron-builder --linux --config electron-builder.local.yml --publish never",
     "build:dev-package": "bun run stage-daemon:dev && RIPTIDE_ELECTRON_PACKAGE_BUILD=true bun run --cwd ../riptide-ui build:electron:dev && bun run build:main",
     "build:beta-package": "bun run stage-daemon:beta && RIPTIDE_ELECTRON_PACKAGE_BUILD=true bun run --cwd ../riptide-ui build:electron:beta && bun run build:main",
     "build:prod-package": "bun run stage-daemon:prod && RIPTIDE_ELECTRON_PACKAGE_BUILD=true bun run --cwd ../riptide-ui build:electron:prod && bun run build:main",
@@ -26,6 +28,7 @@
     "package:beta": "bun run build:beta-package && electron-builder --mac dir --arm64 --config electron-builder.beta.yml --config.mac.identity=null",
     "package:prod": "bun run build:prod-package && electron-builder --mac dir --arm64 --config electron-builder.prod.yml --config.mac.identity=null",
     "test": "bun run build:main && bun vitest run",
+    "test:appimage": "bun run package:local:linux && RIPTIDE_ELECTRON_APPIMAGE=$PWD/release/HumanLayerElectronLocal-$npm_package_version-x86_64.AppImage bun vitest run test/appimage-package.test.ts",
     "test:watch": "bun vitest",
     "typecheck": "tsc --noEmit"
   },
