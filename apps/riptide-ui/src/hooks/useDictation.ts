@@ -231,8 +231,6 @@ export function useDictation({
 	return {
 		/** True when the desktop app can dictate and a model is installed. */
 		available: supported && Boolean(active),
-		/** True when the desktop app can dictate but no model is installed yet. */
-		needsModel: supported && !active,
 		phase,
 		level,
 		error,

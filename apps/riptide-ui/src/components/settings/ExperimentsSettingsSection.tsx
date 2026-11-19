@@ -9,9 +9,11 @@ import { type ReactNode, useCallback } from 'react'
 import { toast } from 'sonner'
 
 import { MinimalistUiSetting } from '@/components/settings/MinimalistUiSetting'
+import { WiredDictationSettings } from '@/components/settings/WiredDictationSettings'
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useBrowserAuth } from '@/hooks/use-browser-auth'
 import { openCloudUrl } from '@/lib/url-opener'
+import { isElectron } from '@/lib/utils'
 import { useRiptideApi } from '@/orpc/client'
 import { getOrgSettingsUrl } from '@/utils/artifact-links'
 
@@ -232,6 +234,7 @@ export function ExperimentsSettingsSection() {
 
 			<SectionHeading>Alpha</SectionHeading>
 			<MinimalistUiSetting />
+			{isElectron() ? <WiredDictationSettings /> : null}
 			<SettingRow
 				htmlFor="projects-v2-enabled"
 				label="Projects and workspaces"

@@ -1,12 +1,15 @@
 import { Button } from '@humanlayer/ui/components/button'
+import { KeyboardShortcut } from '@humanlayer/ui/components/keyboard-shortcut'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@humanlayer/ui/components/tooltip'
 import { cn } from '@humanlayer/ui/lib/utils'
 import { Loader2, Mic, Square } from 'lucide-react'
 
-export type DictationButtonState = 'setup' | 'idle' | 'starting' | 'recording' | 'transcribing'
+export type DictationButtonState = 'idle' | 'starting' | 'recording' | 'transcribing'
 
 export interface DictationButtonProps {
   state: DictationButtonState
+  /** Shown in the tooltip, such as `Ctrl+D`. */
+  shortcut?: string
   disabled?: boolean
   onClick: () => void
   /** Esc while the button has focus discards the recording. */
@@ -14,7 +17,6 @@ export interface DictationButtonProps {
 }
 
 const LABELS: Record<DictationButtonState, string> = {
-  setup: 'Set up dictation',
   idle: 'Dictate',
   starting: 'Starting microphone…',
   recording: 'Stop dictation',
@@ -22,15 +24,14 @@ const LABELS: Record<DictationButtonState, string> = {
 }
 
 const TOOLTIPS: Record<DictationButtonState, string> = {
-  setup: 'Download a speech model in settings to dictate',
   idle: 'Dictate',
   starting: 'Starting microphone…',
-  recording: 'Stop and insert the text. Esc discards it.',
+  recording: 'Stop and insert the text',
   transcribing: 'Transcribing…',
 }
 
 /** The composer's microphone. Speech is transcribed on this device. */
-export function DictationButton({ state, disabled, onClick, onCancel }: DictationButtonProps) {
+export function DictationButton({ state, shortcut, disabled, onClick, onCancel }: DictationButtonProps) {
   const recording = state === 'recording'
   const busy = state === 'starting' || state === 'transcribing'
   return (
@@ -63,7 +64,10 @@ export function DictationButton({ state, disabled, onClick, onCancel }: Dictatio
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        <p>{TOOLTIPS[state]}</p>
+        <span className="flex items-center gap-1.5">
+          {TOOLTIPS[state]}
+          {shortcut && !busy ? <KeyboardShortcut>{shortcut}</KeyboardShortcut> : null}
+        </span>
       </TooltipContent>
     </Tooltip>
   )
