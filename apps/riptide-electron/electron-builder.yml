@@ -48,4 +48,8 @@ linux:
   # Regenerate after changing the icon, with Node:
   #   node ~/.cache/electron-builder/icons@*/icons-bundle-*/icon-tool.js --input=$PWD/assets/icon.icns --format=set --out=$PWD/assets/icons
   icon: assets/icons
+  # Linux has no app bundle icon, so the window sets this one itself (see electron-platform.layer.ts).
+  extraResources:
+    - from: assets/icons/512x512.png
+      to: icon.png
   artifactName: ${productName}-${version}-${arch}.${ext}

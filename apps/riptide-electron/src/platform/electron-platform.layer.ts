@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 
@@ -47,6 +48,17 @@ function openExternalBestEffort(url: string): void {
 	void shell.openExternal(url).catch(() => undefined)
 }
 
+/**
+ * The window icon on Linux. macOS and Windows take it from the app bundle; Linux window managers
+ * show a generic icon for the window, dock and Alt+Tab unless the window sets one. Packaged Linux
+ * builds ship it as resources/icon.png (electron-builder.yml).
+ */
+function linuxWindowIcon(): string | undefined {
+	if (process.platform !== 'linux' || !app.isPackaged) return undefined
+	const iconPath = join(process.resourcesPath, 'icon.png')
+	return existsSync(iconPath) ? iconPath : undefined
+}
+
 function openElectronWindow(options: ElectronWindowOptions, nativeConfig: ConfigProvider.ConfigProvider) {
 	return Effect.tryPromise({
 		try: async () => {
@@ -64,6 +76,7 @@ function openElectronWindow(options: ElectronWindowOptions, nativeConfig: Config
 				// in the system menu bar. Hide it there — Alt still reveals it, and menu
 				// accelerators keep working.
 				autoHideMenuBar: true,
+				icon: linuxWindowIcon(),
 				webPreferences: {
 					preload: options.preloadPath,
 					...options.webPreferences,
