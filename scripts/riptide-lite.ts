@@ -4,7 +4,7 @@
  * and the daemon. See LITE-MODE.md.
  *
  *   bun --bun run riptide:lite             start (Postgres, Electric, Redis, Durable Streams, MinIO, API, sync proxy, Caddy)
- *   bun --bun run riptide:lite --minimal   start without Durable Streams and MinIO
+ *   bun --bun run riptide:lite --minimal   start without Durable Streams and MinIO (no live agent output; not recommended)
  *   bun --bun run riptide:lite --print     show the plan and the Caddyfile, start nothing
  *   bun --bun run riptide:lite --down      stop the lite containers
  *
