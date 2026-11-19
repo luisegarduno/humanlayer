@@ -1,0 +1,29 @@
+# Lite mode override, used by `bun --bun run riptide:lite` on top of docker-compose.yaml.
+#
+# Lite mode is for one person running HumanLayer on one machine. It publishes every container
+# port on 127.0.0.1 only, so nothing is reachable from the network, and it drops the MinIO web
+# console. Which containers start is decided by scripts/riptide-lite.ts.
+#
+# `!override` replaces the base file's port list instead of appending to it (Compose 2.24.4+).
+
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:${DEVSTACK_POSTGRES_PORT:-54321}:5432"
+
+  electric:
+    ports: !override
+      - "127.0.0.1:${DEVSTACK_ELECTRIC_PORT:-3030}:3000"
+
+  redis:
+    ports: !override
+      - "127.0.0.1:${DEVSTACK_REDIS_PORT:-7100}:6379"
+
+  durable-streams:
+    ports: !override
+      - "127.0.0.1:${DEVSTACK_DURABLE_STREAMS_PORT:-8642}:4437"
+
+  minio:
+    # The console still runs inside the container, but no host port reaches it.
+    ports: !override
+      - "127.0.0.1:${DEVSTACK_MINIO_API_PORT:-9000}:9000"

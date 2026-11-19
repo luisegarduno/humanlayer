@@ -1,0 +1,170 @@
+/**
+ * `bun --bun run riptide:lite` — run HumanLayer for one person on this machine with only the
+ * ports it needs, all on 127.0.0.1. Use it with the packaged desktop app, which bundles the UI
+ * and the daemon. See LITE-MODE.md.
+ *
+ *   bun --bun run riptide:lite             start (Postgres, Electric, Redis, Durable Streams, MinIO, API, sync proxy, Caddy)
+ *   bun --bun run riptide:lite --minimal   start without Durable Streams and MinIO
+ *   bun --bun run riptide:lite --print     show the plan and the Caddyfile, start nothing
+ *   bun --bun run riptide:lite --down      stop the lite containers
+ *
+ * Ctrl+C stops the API, sync proxy and Caddy. Containers keep running so the next start is fast;
+ * stop them with --down.
+ */
+import { type ChildProcess, spawn } from 'node:child_process'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+import { LITE_COMPOSE_SERVICES, LiteConfigError, type LitePlan, planLite } from '../apps/devstack/src/lib/lite'
+
+const repoRoot = resolve(import.meta.dirname, '..')
+const args = new Set(process.argv.slice(2))
+const minimal = args.has('--minimal')
+
+function compose(...rest: string[]): string[] {
+	const project = process.env.DEVSTACK_COMPOSE_PROJECT
+	return [
+		'compose',
+		'-f',
+		join(repoRoot, 'docker-compose.yaml'),
+		'-f',
+		join(repoRoot, 'docker-compose.lite.yaml'),
+		...(project ? ['-p', project] : []),
+		...rest,
+	]
+}
+
+function run(command: string, commandArgs: string[], env: NodeJS.ProcessEnv = process.env): Promise<void> {
+	return new Promise((resolvePromise, reject) => {
+		const child = spawn(command, commandArgs, { cwd: repoRoot, env, stdio: 'inherit' })
+		child.once('error', reject)
+		child.once('exit', (code) =>
+			code === 0
+				? resolvePromise()
+				: reject(new Error(`${command} ${commandArgs.join(' ')} exited with ${code}`)),
+		)
+	})
+}
+
+function portIsFree(port: number): Promise<boolean> {
+	return new Promise((resolvePromise) => {
+		const server = createServer()
+		server.unref()
+		server.once('error', () => resolvePromise(false))
+		server.listen(port, '127.0.0.1', () => server.close(() => resolvePromise(true)))
+	})
+}
+
+function printPlan(plan: LitePlan): void {
+	console.log(`\nLite mode${minimal ? ' (minimal)' : ''} opens these ports, all on 127.0.0.1:\n`)
+	for (const port of plan.ports) console.log(`  ${String(port.port).padStart(5)}  ${port.service}`)
+	console.log(`\nContainers: ${plan.composeServices.filter((service) => service !== 'minio-setup').join(', ')}`)
+	console.log(`Routes: ${plan.routes.map((route) => `${route.origin} -> ${route.backend}`).join(', ')}\n`)
+}
+
+/** Prefix each line of a child's output with its name, like turbo does. */
+function pipeWithPrefix(child: ChildProcess, name: string): void {
+	for (const stream of [child.stdout, child.stderr]) {
+		let pending = ''
+		stream?.setEncoding('utf8')
+		stream?.on('data', (chunk: string) => {
+			const lines = (pending + chunk).split('\n')
+			pending = lines.pop() ?? ''
+			for (const line of lines) process.stdout.write(`${name.padEnd(6)}| ${line}\n`)
+		})
+	}
+}
+
+async function main(): Promise<void> {
+	if (args.has('--down')) {
+		await run('docker', compose('stop', ...LITE_COMPOSE_SERVICES))
+		return
+	}
+
+	const plan = planLite(process.env, { minimal })
+	const caddyDir = join(homedir(), '.humanlayer', 'riptide', 'lite', process.env.DEVSTACK_ID ?? 'default')
+	const caddyfilePath = join(caddyDir, 'Caddyfile')
+
+	if (args.has('--print')) {
+		printPlan(plan)
+		console.log(plan.caddyfile)
+		return
+	}
+
+	// The shared devstack Caddy (from `bun run riptide` or `riptide:electron`) also listens on 443.
+	for (const port of plan.ports.filter((entry) => entry.service === 'Caddy (https)')) {
+		if (!(await portIsFree(port.port))) {
+			throw new Error(
+				`Port ${port.port} is already in use, most likely by the devstack Caddy from \`bun run riptide\`.\n` +
+					`Stop it first (\`pkill -f "caddy run"\`), then run lite mode again.`,
+			)
+		}
+	}
+
+	printPlan(plan)
+
+	await run('docker', compose('up', '-d', '--wait', ...plan.composeServices.filter((s) => s !== 'minio-setup')))
+	if (plan.composeServices.includes('minio-setup')) {
+		await run('docker', compose('run', '--rm', '--no-deps', 'minio-setup'))
+	}
+	if (plan.stopComposeServices.length) {
+		await run('docker', compose('stop', ...plan.stopComposeServices))
+	}
+
+	console.log('\nApplying database migrations')
+	await run('bun', ['--bun', '--cwd', 'packages/db', 'drizzle-kit', 'migrate'])
+
+	await mkdir(caddyDir, { recursive: true })
+	await writeFile(caddyfilePath, plan.caddyfile, { mode: 0o600 })
+
+	const children: Array<{ name: string; child: ChildProcess }> = []
+	const start = (name: string, command: string, commandArgs: string[], env: NodeJS.ProcessEnv) => {
+		const child = spawn(command, commandArgs, { cwd: repoRoot, env, stdio: ['ignore', 'pipe', 'pipe'] })
+		pipeWithPrefix(child, name)
+		children.push({ name, child })
+		return child
+	}
+
+	start('caddy', 'caddy', ['run', '--adapter', 'caddyfile', '--config', caddyfilePath], process.env)
+	start('api', 'bun', ['--bun', 'run', 'apps/riptide-api/src/index.ts'], {
+		...process.env,
+		RIPTIDE_API_HOSTNAME: plan.api.hostname,
+	})
+	start('sync', 'bun', ['run', 'apps/riptide-electric-proxy/src/index.ts'], {
+		...process.env,
+		RIPTIDE_ELECTRIC_PROXY_HOSTNAME: plan.electricProxy.hostname,
+	})
+
+	let stopping = false
+	const stopAll = (code: number) => {
+		if (stopping) return
+		stopping = true
+		for (const { child } of children) child.kill('SIGTERM')
+		setTimeout(() => process.exit(code), 3_000).unref()
+		Promise.all(children.map(({ child }) => new Promise((done) => child.once('exit', done)))).then(() =>
+			process.exit(code),
+		)
+	}
+	process.on('SIGINT', () => stopAll(0))
+	process.on('SIGTERM', () => stopAll(0))
+	for (const { name, child } of children) {
+		child.once('exit', (code) => {
+			if (stopping) return
+			console.error(`\n${name} exited with ${code}. Stopping lite mode.`)
+			stopAll(code ?? 1)
+		})
+	}
+
+	console.log(
+		'\nStarting the API, sync proxy and Caddy. Open the packaged HumanLayer app once the API logs that it is listening. Press Ctrl+C to stop.\n',
+	)
+}
+
+main().catch((error: unknown) => {
+	console.error(
+		`\n${error instanceof LiteConfigError ? '' : 'Lite mode failed: '}${error instanceof Error ? error.message : String(error)}`,
+	)
+	process.exit(1)
+})
