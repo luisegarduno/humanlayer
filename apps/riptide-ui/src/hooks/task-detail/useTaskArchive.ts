@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import type { TableSession } from '@/components/session-table/types'
 import { useTaskDiffReviewMarksStore } from '@/hooks/stores/taskDiffReviewMarksStore'
 import { useTerminalStore } from '@/hooks/stores/terminalStore'
+import { offerTaskWorktreeRemoval } from '@/hooks/stores/worktreeRemovalOfferStore'
 import type { TaskDetailTask } from '@/hooks/task-detail/useTaskDetailData'
 import { useTaskActions } from '@/hooks/useTaskActions'
 import { cleanupPtyForSession } from '@/integrations/desktop/pty'
@@ -41,6 +42,7 @@ export function useTaskArchive({ task, sessions }: { task: TaskDetailTask | unde
 				cleanupPtyForSession(sid)
 				useTerminalStore.getState().clearTerminalState(sid)
 			}
+			offerTaskWorktreeRemoval({ taskId: task.id, taskName: task.name })
 		}
 
 		const sessionSuffix = sessionCount > 0 ? ` + ${sessionCount} session${sessionCount !== 1 ? 's' : ''}` : ''

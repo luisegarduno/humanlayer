@@ -14,6 +14,7 @@ import { useFocusStore } from '@/hooks/stores/focusStore'
 import { useTaskDiffReviewMarksStore } from '@/hooks/stores/taskDiffReviewMarksStore'
 import { useTaskViewPreferencesStore } from '@/hooks/stores/taskViewPreferencesStore'
 import { useTerminalStore } from '@/hooks/stores/terminalStore'
+import { offerTaskWorktreeRemoval } from '@/hooks/stores/worktreeRemovalOfferStore'
 import { useOrgMembers } from '@/hooks/useOrgMembers'
 import { useTaskActions } from '@/hooks/useTaskActions'
 import { useTasksByRecency } from '@/hooks/useTasksByRecency'
@@ -146,6 +147,7 @@ export function WiredListTasksView() {
 					cleanupPtyForSession(sid)
 					useTerminalStore.getState().clearTerminalState(sid)
 				}
+				offerTaskWorktreeRemoval({ taskId: task.id, taskName: task.name })
 			}
 
 			const sessionSuffix = sessionCount > 0 ? ` + ${sessionCount} session${sessionCount !== 1 ? 's' : ''}` : ''

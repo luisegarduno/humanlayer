@@ -1,5 +1,6 @@
 import { useTaskDiffReviewMarksStore } from '@/hooks/stores/taskDiffReviewMarksStore'
 import { useTerminalStore } from '@/hooks/stores/terminalStore'
+import { offerTaskWorktreeRemoval } from '@/hooks/stores/worktreeRemovalOfferStore'
 import { cleanupPtyForSession } from '@/integrations/desktop/pty'
 import { showUndoToast } from '@/utils/undoToast'
 
@@ -45,6 +46,7 @@ export function archiveTaskWithCleanup({
 			cleanupPtyForSession(sid)
 			useTerminalStore.getState().clearTerminalState(sid)
 		}
+		offerTaskWorktreeRemoval({ taskId, taskName })
 	}
 
 	const sessionCount = sessionIds.length

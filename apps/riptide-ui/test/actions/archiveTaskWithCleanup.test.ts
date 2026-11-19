@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { archiveTaskWithCleanup } from '@/actions/archiveTaskWithCleanup'
 import { DEFAULT_DIFF_COMPARISON, useTaskDiffReviewMarksStore } from '@/hooks/stores/taskDiffReviewMarksStore'
+import { useWorktreeRemovalOfferStore } from '@/hooks/stores/worktreeRemovalOfferStore'
 
 vi.mock('@/integrations/desktop/pty', () => ({ cleanupPtyForSession: vi.fn() }))
 vi.mock('@/utils/undoToast', () => ({ showUndoToast: vi.fn() }))
+vi.mock('@/integrations/desktop/task-worktrees', () => ({ supportsTaskWorktreeRemoval: () => true }))
 
 const file = { fileKey: 'repo-1:a.ts', versionId: 'repo-1:a.ts:blob-a' }
 
@@ -20,6 +22,7 @@ function archive(taskId: string, archived: boolean) {
 
 describe('archiveTaskWithCleanup', () => {
 	beforeEach(() => {
+		useWorktreeRemovalOfferStore.setState({ target: null })
 		useTaskDiffReviewMarksStore.setState({
 			reviewedByTask: {},
 			unmarkedByTask: {},
@@ -47,5 +50,17 @@ describe('archiveTaskWithCleanup', () => {
 		archive('task-1', false)
 
 		expect(useTaskDiffReviewMarksStore.getState().reviewedByTask).toHaveProperty('task-1')
+	})
+
+	test('archiving a task offers to delete its worktree', () => {
+		archive('task-1', true)
+
+		expect(useWorktreeRemovalOfferStore.getState().target).toMatchObject({ taskId: 'task-1', taskName: 'Task' })
+	})
+
+	test('unarchiving a task does not offer to delete its worktree', () => {
+		archive('task-1', false)
+
+		expect(useWorktreeRemovalOfferStore.getState().target).toBeNull()
 	})
 })

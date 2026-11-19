@@ -10,6 +10,7 @@ export const HOTKEY_SCOPES = {
 	FAST_MODE_WARNING_DIALOG: 'sessions.fastModeWarningDialog',
 	MULTIPLAYER_PROMPTING_DIALOG: 'sessions.multiplayerPromptingDialog',
 	FORCE_ARCHIVE_DIALOG: 'sessions.forceArchiveDialog',
+	DELETE_WORKTREE_DIALOG: 'sessions.deleteWorktreeDialog',
 	CONTEXT_SHARD_DISMISS_DIALOG: 'sessions.contextShardDismissDialog',
 	CODELAYER_SETUP_DIALOG: 'sessions.codelayerSetupDialog',
 	ITERATE_CONFIRM_DIALOG: 'sessions.detail.iterateConfirmDialog',
