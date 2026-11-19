@@ -8,7 +8,7 @@
   "main": "dist/main.cjs",
   "scripts": {
     "build": "bun run build:main",
-    "build:main": "bun run prepare-node-pty && tsup --config tsup.config.ts",
+    "build:main": "bun run prepare-node-pty && rm -rf dist && tsup --config tsup.config.ts",
     "prepare-node-pty": "chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper",
     "dev": "bun run scripts/dev.ts",
     "stage-daemon:local": "bun run scripts/stage-daemon.ts local",
@@ -40,7 +40,8 @@
     "@sentry/electron": "7.15.0",
     "effect": "catalog:",
     "electron-updater": "6.8.9",
-    "node-pty": "1.1.0"
+    "node-pty": "1.1.0",
+    "transcribe-cpp": "0.4.1"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

@@ -3,6 +3,13 @@ import * as RpcGroup from 'effect/rpc/RpcGroup'
 import { DaemonLifecycleEvents, IsDaemonRunning, SetDaemonManagement, StartDaemon, StopDaemon } from './rpcs/daemon.js'
 import { DeepLinkEvents, TakePendingDeepLink } from './rpcs/deep-links.js'
 import { CheckClaudeInstalled, ProbeCodingAgent, UpdateClaudeCode, UpdateCli } from './rpcs/diagnostics.js'
+import {
+	DeleteDictationModel,
+	DownloadDictationModel,
+	GetDictationStatus,
+	RestartAudioService,
+	TranscribeDictation,
+} from './rpcs/dictation.js'
 import { PickDirectory } from './rpcs/directory-picker.js'
 import { DragWindow } from './rpcs/drag-window.js'
 import {
@@ -39,6 +46,7 @@ export * from './rpcs/get-app-version.js'
 export * from './rpcs/daemon.js'
 export * from './rpcs/diagnostics.js'
 export * from './rpcs/deep-links.js'
+export * from './rpcs/dictation.js'
 export * from './rpcs/directory-picker.js'
 export * from './rpcs/drag-window.js'
 export * from './rpcs/get-host-id.js'
@@ -108,4 +116,9 @@ export class DesktopRpc extends RpcGroup.make(
 	DiscoverGitRepositories,
 	InspectTaskWorktrees,
 	RemoveTaskWorktree,
+	GetDictationStatus,
+	DownloadDictationModel,
+	DeleteDictationModel,
+	TranscribeDictation,
+	RestartAudioService,
 ) {}

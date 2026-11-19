@@ -16,6 +16,8 @@ import { ClaudeCodeCliLive } from '../diagnostics/claude-code-cli.layer'
 import type { ClaudeCodeCli } from '../diagnostics/claude-code-cli.service'
 import { makeHumanLayerCliLive } from '../diagnostics/humanlayer-cli.layer'
 import type { HumanLayerCli } from '../diagnostics/humanlayer-cli.service'
+import type { DictationService } from '../dictation/dictation-service'
+import { makeDictationServiceLive } from '../dictation/dictation-service.layer'
 import { DirectoryPickerLive } from '../directory-picker/directory-picker.layer'
 import type { DirectoryPicker } from '../directory-picker/directory-picker.service'
 import { ApplicationLauncherLive } from '../editor/application-launcher.layer'
@@ -70,6 +72,7 @@ export type AppRuntimeServices =
 	| ElectronUpdaterService
 	| RepositoryDiscoveryService
 	| DirectoryPicker
+	| DictationService
 export type AppRuntime = ManagedRuntime.ManagedRuntime<AppRuntimeServices, never>
 
 // Raw-env semantics belong to these two adapters only. All other Config consumers
@@ -130,6 +133,7 @@ const ConfiguredRuntimeLive = Layer.unwrap(
 				Layer.provide(Layer.mergeAll(InfrastructureLive, EditorLive, RepositoryDiscoveryLive)),
 			)
 			const DirectoryPickerApplicationLive = DirectoryPickerLive
+			const DictationLive = makeDictationServiceLive(config)
 			const RpcHandlersLive = DesktopRpcHandlers.pipe(
 				Layer.provide(
 					Layer.mergeAll(
@@ -150,6 +154,7 @@ const ConfiguredRuntimeLive = Layer.unwrap(
 						UpdaterLive,
 						RepositoryDiscoveryLive,
 						DirectoryPickerApplicationLive,
+						DictationLive,
 					),
 				),
 			)
@@ -191,6 +196,7 @@ const ConfiguredRuntimeLive = Layer.unwrap(
 				UpdaterLive,
 				RepositoryDiscoveryLive,
 				DirectoryPickerApplicationLive,
+				DictationLive,
 			)
 		}),
 	),

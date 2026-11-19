@@ -31,6 +31,7 @@ import { messagePortProtocol } from '../src/rpc/message-port-server'
 import { ElectronShell } from '../src/shell/electron-shell.service'
 import { ElectronUpdaterService } from '../src/updater/electron-updater.service'
 import { WindowService } from '../src/window/window-service'
+import { DictationServiceTestLayer } from './dictation-service.test-layer'
 import { ptyServiceTestLayer } from './pty-service.test-layer'
 import { workspaceFilesystemServicesTestLayer } from './workspace-filesystem-services.test-layer'
 
@@ -98,6 +99,7 @@ function deepLinkLayerFromQueue(acceptedLinks: Queue.Queue<DesktopDeepLink>) {
 const stubServices = Layer.mergeAll(
 	Layer.succeed(InheritedEnvironment, { snapshot: Effect.die('Native environment was not expected') }),
 	Layer.succeed(DirectoryPicker, DirectoryPicker.of({ pickDirectory: Effect.succeed(null) })),
+	DictationServiceTestLayer,
 	ptyServiceTestLayer,
 	workspaceFilesystemServicesTestLayer,
 	NodeServices.layer,
