@@ -36,21 +36,45 @@ That's 8 ports in lite mode and 6 with `--minimal`, all on loopback. Port number
 
 Even for one person, the app reads all its data through Electric: Postgres changes stream through the sync proxy into the app's local store. That path never leaves this machine in lite mode. Removing it would mean rewriting how the app loads data. Sign-in still goes through WorkOS over the internet, which opens no local port.
 
-## Set it up once
+## Set it up on Linux, with everything on this machine
 
-1. Run `bun --bun run devstack sync` once so `.env` has the devstack ports and addresses. Lite mode reads them from there.
-2. Install Caddy and trust its local certificate authority, as for the normal devstack (`caddy trust`).
-3. On Linux, Caddy needs permission to listen on 443:
+This keeps the AppImage you already built, which expects `https://*.luis-quick-fixes.localhost:8443`. Lite mode serves those addresses itself on 8443, so there's no SSH tunnel, no Mac, and Caddy needs no special permission (8443 is above 1024).
+
+1. Install Docker (with Compose 2.24.4 or later) and Caddy 2.7 or later (from Caddy's own apt repository, see caddyserver.com/docs/install, since older distro packages lack options lite mode uses):
    ```bash
-   sudo setcap cap_net_bind_service=+ep "$(command -v caddy)"
+   sudo apt install docker.io docker-compose-v2 libnss3-tools && sudo usermod -aG docker "$USER"
    ```
-4. Build the packaged app against the same addresses (see `LINUX-APPIMAGE.md`, **Update after a code change**, step 4, without the `:8443` when the backend runs on the same machine).
+   Log out and back in so the `docker` group applies. If the Caddy package started a system service, stop it with `sudo systemctl disable --now caddy`, since it holds port 80.
+2. Make sure the SSH tunnel isn't running. It also uses 8443.
+3. In the repo, create the stack once. `--stack` keeps the name the AppImage was built for, so the addresses match. `--compose --seed` starts the containers, applies migrations and creates your local organization:
+   ```bash
+   cd ~/Desktop/Tools/humanlayer && bun --bun run devstack sync --stack luis-quick-fixes --compose --seed
+   ```
+4. Tell lite mode to serve on 8443, once:
+   ```bash
+   echo "RIPTIDE_LITE_HTTPS_PORT=8443" >> .env
+   ```
+5. Start it. The first start recreates the containers so they listen on 127.0.0.1 only:
+   ```bash
+   bun --bun run riptide:lite
+   ```
+6. The first start creates Caddy's local certificate authority. Trust it for the app, once:
+   ```bash
+   certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "HumanLayer lite Caddy" -i ~/.local/share/caddy/pki/authorities/local/root.crt
+   ```
+7. Open **HumanLayerElectronLocal**. In Settings → Daemons → Advanced, turn **on** Local daemon. The Linux guide had you turn it off because the Mac ran the daemon; now this machine does.
+8. Check what's open with `ss -ltnp`. Every HumanLayer entry should show `127.0.0.1` or `[::1]`.
+
+The Mac's certificate (`Mac devstack Caddy`) is no longer needed. Remove it with step 4 of **Remove it from Linux** in `LINUX-APPIMAGE.md`.
+
+`RIPTIDE_LITE_HTTPS_PORT` moves the API, sync and storage routes to that port, and passes the matching addresses to the API and sync proxy. Without it, lite mode uses the addresses in `.env` as they are, normally on 443. On Linux, 443 needs `sudo setcap cap_net_bind_service=+ep "$(command -v caddy)"` and an AppImage built without `:8443`.
 
 ## If something goes wrong
 
 | What you see | Fix |
 | --- | --- |
-| `Port 443 is already in use` | The shared devstack Caddy from `bun run riptide` is running. Stop it with `pkill -f "caddy run"`, then start lite mode again |
+| `Port 8443 is already in use` (or 443) | The SSH tunnel, or the devstack Caddy from `bun run riptide`, is running. Stop it (`pkill -f "ssh -N -L 8443"` or `pkill -f "caddy run"`), then start lite mode again |
+| The app can't reach the server, or shows a certificate error | Repeat step 6 of the Linux setup, then restart the app |
 | `... is missing ... in .env` | Run `bun --bun run devstack sync` once |
 | Compose says `!override` is unknown | Update Docker Compose to 2.24.4 or later |
 | Agent output, PR status or diffs never update live | You started with `--minimal`. Start without it |
