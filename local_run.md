@@ -28,4 +28,4 @@ If you only changed the API, sync proxy or database, skip step 3.
 2. Press `Ctrl+C` in the lite mode terminal. This stops the API, sync proxy and Caddy.
 3. Stop the database and other containers: `bun --bun run riptide:lite:down`
 
-If the app doesn't close: `pkill -f HumanLayerElectronLocal`. Your data stays in Docker volumes between runs.
+If the app doesn't close: `pkill -f '/tmp/\.mount_HumanL.*/HumanLayerElectronLocal'`. Your data stays in Docker volumes between runs.
