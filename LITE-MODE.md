@@ -91,6 +91,15 @@ Lite mode serves the app's addresses on port 47448. Port 443 stays free for the 
 
 App logs: `~/.humanlayer/electrondata/local/logs/`
 
+## Settings in `.env`
+
+Lite mode reads two settings of its own from `.env`, which step 6 adds. Everything else comes from the devstack block that `devstack sync` writes.
+
+| Setting | What it does | Your value |
+| --- | --- | --- |
+| `RIPTIDE_LITE_HTTPS_PORT` | The one fixed port lite mode opens. The app is built for it, so rebuild after changing it | `47448` |
+| `RIPTIDE_LITE_APPIMAGE_DIR` | The folder where `riptide:lite:package:linux` replaces the AppImage. Defaults to `~/Applications` | the folder you keep the AppImage in |
+
 ## If something goes wrong
 
 | What you see | Fix |

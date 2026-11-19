@@ -1,6 +1,11 @@
 # Run HumanLayer locally
 
-Run every command from `~/Desktop/Tools/humanlayer`. This assumes the one-time setup in [LITE-MODE.md](LITE-MODE.md) is done.
+Run every command from `~/Desktop/Tools/humanlayer`. This assumes the one-time setup in [LITE-MODE.md](LITE-MODE.md) is done, including these two lines in `.env`:
+
+```bash
+RIPTIDE_LITE_HTTPS_PORT=47448
+RIPTIDE_LITE_APPIMAGE_DIR=/full/path/to/your/appimage/folder
+```
 
 ## 1. Start and use the app
 
