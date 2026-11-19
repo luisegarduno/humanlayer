@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { LiteConfigError, planLite, planLiteAppBuild } from '../lib/lite'
+import { appLaunchEnv, dotenvKeys, LiteConfigError, planLite, planLiteAppBuild, renderLiteLauncher } from '../lib/lite'
 
 const env = {
 	RIPTIDE_API_PORT: '41002',
@@ -144,5 +144,51 @@ describe('planLite', () => {
 
 	it('rejects a plain http origin', () => {
 		expect(() => planLite({ ...env, VITE_PUBLIC_SYNC_ORIGIN: 'http://sync.test.localhost' })).toThrow(/https/)
+	})
+})
+
+describe('launching the packaged app', () => {
+	it('keeps the repo .env values out of the app environment', () => {
+		const keys = dotenvKeys(
+			'# comment\nRIPTIDE_ELECTRON_RENDERER_URL=http://localhost:41000\nexport DEVSTACK_ID=main\n\nNOT A LINE\n',
+		)
+		expect(keys).toEqual(['RIPTIDE_ELECTRON_RENDERER_URL', 'DEVSTACK_ID'])
+		expect(
+			appLaunchEnv(
+				{ HOME: '/home/me', DISPLAY: ':0', RIPTIDE_ELECTRON_RENDERER_URL: 'x', DEVSTACK_ID: 'main' },
+				keys,
+			),
+		).toEqual({ HOME: '/home/me', DISPLAY: ':0' })
+	})
+
+	it('renders a menu entry that runs lite mode with --app from the repo', () => {
+		const { script, desktopEntry } = renderLiteLauncher({
+			repoRoot: "/home/me/it's/humanlayer",
+			bunDir: '/home/me/.bun/bin',
+			scriptPath: '/home/me/.humanlayer/riptide/lite/launch.sh',
+			logPath: '/home/me/.humanlayer/riptide/lite/launcher.log',
+			iconName: 'HumanLayerElectronLocal',
+		})
+
+		expect(script).toContain('export PATH=\'/home/me/.bun/bin\':"$PATH"')
+		expect(script).toContain("cd '/home/me/it'\\''s/humanlayer' || exit 1")
+		expect(script).toContain(
+			"exec bun --bun run riptide:lite --app > '/home/me/.humanlayer/riptide/lite/launcher.log' 2>&1",
+		)
+		expect(desktopEntry).toContain('Name=HumanLayer\n')
+		expect(desktopEntry).toContain('Exec="/home/me/.humanlayer/riptide/lite/launch.sh"\n')
+		expect(desktopEntry).toContain('Icon=HumanLayerElectronLocal\n')
+		expect(desktopEntry).toContain('Terminal=false\n')
+	})
+
+	it('escapes the script path in Exec', () => {
+		const { desktopEntry } = renderLiteLauncher({
+			repoRoot: '/r',
+			bunDir: '/b',
+			scriptPath: '/home/me/100% "lite"/launch.sh',
+			logPath: '/l',
+			iconName: 'i',
+		})
+		expect(desktopEntry).toContain('Exec="/home/me/100%% \\\\"lite\\\\"/launch.sh"\n')
 	})
 })

@@ -5,14 +5,20 @@ For the day-to-day commands, see [local_run.md](local_run.md).
 Lite mode runs only the services the packaged HumanLayer app needs, and binds every one of them to `127.0.0.1`, so nothing is reachable from the network.
 
 ```bash
-bun --bun run riptide:lite             # start
+bun --bun run riptide:lite --app       # start, open the app, stop everything when it closes (what the menu entry runs)
+bun --bun run riptide:lite             # start the services only
 bun --bun run riptide:lite --minimal   # start without live agent output, PR status, task diffs and file storage (not recommended)
 bun --bun run riptide:lite --print     # show the ports and the Caddyfile, start nothing
 bun --bun run riptide:lite:down        # stop the lite containers
-bun --bun run riptide:lite:package:linux  # rebuild the AppImage for lite mode and install it
+bun --bun run riptide:lite:package:linux  # rebuild the AppImage for lite mode, install it and the menu entry
+bun --bun run riptide:lite:install-launcher  # add the HumanLayer menu entry only
 ```
 
-Then open the packaged app (**HumanLayer** in your app menu). Press `Ctrl+C` to stop the API, sync proxy and Caddy. The containers keep running so the next start is fast.
+Day to day, open **HumanLayer** from your app menu. That entry runs `riptide:lite --app`: it starts the services, opens the app once the API answers, and stops the API, sync proxy, Caddy and the containers when you close the app. It logs to `~/.humanlayer/riptide/lite/launcher.log`. Opening it again while the app is open just brings the window forward.
+
+The app's own menu entry is hidden, so the menu shows one HumanLayer. The app still handles the sign-in link.
+
+Without `--app`, `riptide:lite` starts only the services. `Ctrl+C` stops the API, sync proxy and Caddy, and the containers keep running until `riptide:lite:down`.
 
 ## What runs, and what doesn't
 
@@ -69,20 +75,20 @@ Lite mode serves the app's addresses on port 47448. Port 443 stays free for the 
    echo "RIPTIDE_LITE_APPIMAGE_DIR=$HOME/path/to/your/appimage/folder" >> .env
    ```
    Without `RIPTIDE_LITE_APPIMAGE_DIR`, the rebuild installs into `~/Applications`.
-7. Build the AppImage and install it into that folder. It takes a few minutes. Use this same command for every rebuild:
+7. Build the AppImage, install it into that folder, and add the **HumanLayer** menu entry. It takes a few minutes. Use this same command for every rebuild:
    ```bash
    bun --bun run riptide:lite:package:linux
    ```
-8. Start lite mode. The first start recreates the containers so they listen on 127.0.0.1 only:
+8. Start lite mode from a terminal this first time, so you can see its output. It recreates the containers so they listen on 127.0.0.1 only, then opens the app:
    ```bash
-   bun --bun run riptide:lite
+   bun --bun run riptide:lite --app
    ```
 9. The first start creates Caddy's local certificate authority. From a second terminal, trust it for the app, once:
    ```bash
    certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "HumanLayer lite Caddy" -i ~/.local/share/caddy/pki/authorities/local/root.crt
    ```
    If `certutil` says the database is missing, run `mkdir -p ~/.pki/nssdb && certutil -d sql:$HOME/.pki/nssdb -N --empty-password` first.
-10. Open **HumanLayer** and sign in. In Settings → Daemons → Advanced, make sure **Local daemon** is on.
+10. Restart the app (close it, then open **HumanLayer** from the app menu) and sign in. In Settings → Daemons → Advanced, make sure **Local daemon** is on.
 11. Check what's open with `ss -ltnp`. Every HumanLayer entry should show `127.0.0.1` or `[::1]`.
 
 **Coming from the old Mac setup?** Stop the SSH tunnel, turn Local daemon back on (step 10), and remove the Mac's certificate: `certutil -d sql:$HOME/.pki/nssdb -D -n "Mac devstack Caddy" && rm -f ~/mac-caddy-root.crt`
@@ -119,7 +125,8 @@ Open `https://cloud.main.localhost:47448` in your browser to reach organization 
 | `Port 47448 is already in use` | Another process holds it. Find it with `ss -ltnp 'sport = :47448'`, or pick another port in `.env` and rebuild the app |
 | WorkOS says a redirect URI or origin is invalid | Add the address it shows in WorkOS (steps 1 and 2 of the Linux setup) |
 | Stuck on "Opening browser for sign in" after you signed in | Add `humanlayer-electron-local://app` to CORS in WorkOS |
-| The app loads nothing | Check that `bun --bun run riptide:lite` is running. If the app was built for another port, rebuild it with `bun --bun run riptide:lite:package:linux` |
+| Nothing opens from the menu entry | Read `~/.humanlayer/riptide/lite/launcher.log`. If the menu still shows an old entry, press `Alt+F2`, type `r` and press Enter (GNOME on X11) |
+| The app loads nothing | Check that lite mode is running (`launcher.log`, or `bun --bun run riptide:lite --app` in a terminal). If the app was built for another port, rebuild it with `bun --bun run riptide:lite:package:linux` |
 | The app can't reach the server, or shows a certificate error | Repeat step 9 of the Linux setup, then restart the app |
 | `... is missing ... in .env` | Run `bun --bun run devstack sync` once |
 | Compose says `!override` is unknown | Update Docker Compose to 2.24.4 or later |

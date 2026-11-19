@@ -10,3 +10,6 @@ linux:
   desktop:
     entry:
       Name: HumanLayer
+      # Hidden from the app menu: the HumanLayer entry from `riptide:lite:install-launcher` starts
+      # lite mode and then opens the app. This entry still handles the sign-in link.
+      NoDisplay: "true"
