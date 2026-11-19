@@ -20,7 +20,7 @@ import { dictationModelPath, downloadDictationModel, isDictationModelInstalled }
 import { DictationFailure, DictationService } from './dictation-service'
 import { makeDictationWorkerHost } from './dictation-worker-host'
 
-const IDLE_MS = 10 * 60_000
+const IDLE_MS = 60_000
 
 export const makeDictationServiceLive = (config: Pick<ElectronConfig, 'userDataPath'>) =>
 	Layer.effect(
