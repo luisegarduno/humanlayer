@@ -45,8 +45,8 @@ Lite mode serves the app's addresses on port 47448. Port 443 stays free for the 
 
 **In WorkOS, once.** Use the environment that matches the client ID in `.env`.
 
-1. **Redirects tab:** under Redirect URIs, add `humanlayer-electron-local://oauth/callback` and `https://cloud.luis-quick-fixes.localhost:47448/auth/callback`. Under Sign-out URIs, add `humanlayer-electron-local://app` and `https://cloud.luis-quick-fixes.localhost:47448`.
-2. **Sessions tab → Cross-Origin Resource Sharing:** add `humanlayer-electron-local://app` and `https://cloud.luis-quick-fixes.localhost:47448`.
+1. **Redirects tab:** under Redirect URIs, add `humanlayer-electron-local://oauth/callback` and `https://cloud.main.localhost:47448/auth/callback`. Under Sign-out URIs, add `humanlayer-electron-local://app` and `https://cloud.main.localhost:47448`.
+2. **Sessions tab → Cross-Origin Resource Sharing:** add `humanlayer-electron-local://app` and `https://cloud.main.localhost:47448`.
 
 **On the Linux machine.**
 
@@ -61,7 +61,7 @@ Lite mode serves the app's addresses on port 47448. Port 443 stays free for the 
    ```
 5. Create the stack once. `--stack` fixes the name used in the app's addresses. `--compose --seed` starts the containers, applies migrations and creates your local organization:
    ```bash
-   cd ~/Desktop/Tools/humanlayer && bun install && bun --bun run devstack sync --stack luis-quick-fixes --compose --seed
+   cd ~/Desktop/Tools/humanlayer && bun install && bun --bun run devstack sync --stack main --compose --seed
    ```
 6. Tell lite mode which port to serve on and where you keep the AppImage. Replace the folder with yours:
    ```bash
@@ -99,6 +99,18 @@ Lite mode reads two settings of its own from `.env`, which step 6 adds. Everythi
 | --- | --- | --- |
 | `RIPTIDE_LITE_HTTPS_PORT` | The one fixed port lite mode opens. The app is built for it, so rebuild after changing it | `47448` |
 | `RIPTIDE_LITE_APPIMAGE_DIR` | The folder where `riptide:lite:package:linux` replaces the AppImage. Defaults to `~/Applications` | the folder you keep the AppImage in |
+| `RIPTIDE_LITE_CLOUD` | Set to `1` to also serve the cloud web app (organization settings, GitHub connect) at `https://cloud.main.localhost:47448`. Caddy serves it as files on the same port, so no port is added. Off by default | `1` if you use the GitHub app |
+
+## Turn on the cloud web app
+
+Organization settings and connecting your GitHub app happen in the cloud web app, which lite mode leaves off by default. To turn it on:
+
+1. Add `RIPTIDE_LITE_CLOUD=1` to `.env`.
+2. In WorkOS, make sure `https://cloud.main.localhost:47448/auth/callback` is a Redirect URI and `https://cloud.main.localhost:47448` is a CORS origin (step 1 and 2 above).
+3. In your GitHub app's settings on github.com, add the `:47448` version of every `cloud.main.localhost` or `api.main.localhost` URL it uses (callback, setup and redirect URLs).
+4. Run `bun --bun run riptide:lite:package:linux` so the desktop app's links point at the cloud app, then start lite mode. The first start builds the cloud app, which takes a minute.
+
+Open `https://cloud.main.localhost:47448` in your browser to reach organization settings. GitHub webhooks (such as live PR updates) still only arrive if GitHub can reach your API from the internet, which lite mode doesn't set up.
 
 ## If something goes wrong
 

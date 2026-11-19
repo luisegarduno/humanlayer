@@ -5,6 +5,7 @@ Run every command from `~/Desktop/Tools/humanlayer`. This assumes the one-time s
 ```bash
 RIPTIDE_LITE_HTTPS_PORT=47448
 RIPTIDE_LITE_APPIMAGE_DIR=/full/path/to/your/appimage/folder
+RIPTIDE_LITE_CLOUD=1   # optional: serves the cloud app (org settings, GitHub) at https://cloud.main.localhost:47448
 ```
 
 ## 1. Start and use the app
