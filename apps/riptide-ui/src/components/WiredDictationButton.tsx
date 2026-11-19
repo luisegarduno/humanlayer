@@ -1,7 +1,6 @@
 import { DictationButton } from '@humanlayer/ui/components/action-buttons'
 import type { RichTextEditorRef } from '@humanlayer/ui/components/rich-text-editor'
-import type { Editor } from '@tiptap/react'
-import type { RefObject } from 'react'
+import { type RefObject, useRef } from 'react'
 import { toast } from 'sonner'
 
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
@@ -9,18 +8,13 @@ import { useAppHotkeys } from '@/hooks/hotkeys/useAppHotkeys'
 import { getResponseEditorContentPort } from '@/hooks/use-response-editor-content-port'
 import { useDictation } from '@/hooks/useDictation'
 import { hotkeysCatalog, toggleDictationShortcut } from '@/hotkeysCatalog'
+import { createEditorDraft, type EditorDraft, withLeadingSpace } from '@/lib/dictation/editor-draft'
 import { isElectron } from '@/lib/utils'
-
-/** Adds a space before the text when the caret sits right after a word. */
-function withLeadingSpace(editor: Editor, text: string): string {
-	const { from } = editor.state.selection
-	const before = from > 1 ? editor.state.doc.textBetween(from - 1, from, '\n', '\n') : ''
-	return before && !/\s/.test(before) ? ` ${text}` : text
-}
 
 /**
  * The microphone for a rich-text message box, with its start/stop hotkey. Shown only in the
- * desktop app once a speech model is installed. The transcript lands at the editor's caret.
+ * desktop app once a speech model is installed. Text appears at the editor's caret while the
+ * person speaks, and the finished transcript replaces it when they stop.
  */
 export function WiredDictationButton(props: { editorRef: RefObject<RichTextEditorRef | null>; disabled?: boolean }) {
 	if (!isElectron()) return null
@@ -34,15 +28,32 @@ function DictationControl({
 	editorRef: RefObject<RichTextEditorRef | null>
 	disabled?: boolean
 }) {
+	const draft = useRef<EditorDraft | null>(null)
 	const dictation = useDictation({
+		onDraft: (text) => {
+			const editor = editorRef.current?.editor
+			if (!editor || editor.isDestroyed) return
+			if (!draft.current) {
+				// The session composer registers a port that knows whether this person may edit a shared prompt.
+				const port = getResponseEditorContentPort(editor)
+				draft.current = createEditorDraft(editor, () => (port ? port.canInsert() : editor.isEditable))
+			}
+			draft.current.show(text)
+		},
 		onText: (text) => {
 			const editor = editorRef.current?.editor
 			if (!editor || editor.isDestroyed) return
-			const content = withLeadingSpace(editor, text)
-			// The session composer registers a port that knows whether this person may edit a shared prompt.
+			const start = draft.current?.clear() ?? null
+			if (start !== null) editor.commands.setTextSelection(start)
+			const content = withLeadingSpace(editor, editor.state.selection.from, text)
 			const port = getResponseEditorContentPort(editor)
 			const inserted = port ? port.insert(content) : editor.chain().focus().insertContent(content).run()
 			if (!inserted) toast.error('Could not insert the dictated text', { description: text })
+		},
+		onEnd: () => {
+			draft.current?.clear()
+			draft.current?.dispose()
+			draft.current = null
 		},
 		onError: (message) => toast.error(message),
 	})
