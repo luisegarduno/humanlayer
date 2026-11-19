@@ -40,6 +40,7 @@ import { setWindowThemeHandler } from './handlers/set-window-theme'
 import { setZoomHandler } from './handlers/set-zoom'
 import { startDaemonHandler } from './handlers/start-daemon'
 import { stopDaemonHandler } from './handlers/stop-daemon'
+import { inspectTaskWorktreesHandler, removeTaskWorktreeHandler } from './handlers/task-worktrees'
 import { updateClaudeCodeHandler } from './handlers/update-claude-code'
 import { updateCliHandler } from './handlers/update-cli'
 import { updateDownloadProgressHandler } from './handlers/update-download-progress'
@@ -100,6 +101,8 @@ export const DesktopRpcHandlers = DesktopRpc.omit('DragWindow').toLayer({
 	UpdateDownloadProgress: updateDownloadProgressHandler,
 	QuitAndInstall: quitAndInstallHandler,
 	DiscoverGitRepositories: discoverGitRepositoriesHandler,
+	InspectTaskWorktrees: inspectTaskWorktreesHandler,
+	RemoveTaskWorktree: removeTaskWorktreeHandler,
 	PickDirectory: pickDirectoryHandler,
 })
 
