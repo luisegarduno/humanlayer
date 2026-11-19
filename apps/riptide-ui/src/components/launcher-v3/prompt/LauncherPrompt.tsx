@@ -5,7 +5,7 @@ import {
 	type RichTextEditorRef,
 	type SlashCommand,
 } from '@humanlayer/ui/components/rich-text-editor'
-import { useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
 import type { LauncherV3FormValues } from '@/modules/launcher-v3/launcher-v3-form'
@@ -31,6 +31,8 @@ export interface LauncherPromptProps {
 	/** Key gesture that submits from the editor. Defaults to Mod+Enter. */
 	submitShortcut?: RichTextEditorProps['submitShortcut']
 	slashCommands?: SlashCommand[]
+	/** Lets controls outside the prompt, such as dictation, insert at the caret. */
+	editorRef?: RefObject<RichTextEditorRef | null>
 }
 
 export function LauncherPrompt({
@@ -42,8 +44,10 @@ export function LauncherPrompt({
 	onSubmit,
 	submitShortcut = 'mod+enter',
 	slashCommands = LAUNCHER_FALLBACK_SLASH_COMMANDS,
+	editorRef: externalEditorRef,
 }: LauncherPromptProps) {
-	const editorRef = useRef<RichTextEditorRef>(null)
+	const ownEditorRef = useRef<RichTextEditorRef>(null)
+	const editorRef = externalEditorRef ?? ownEditorRef
 	const [focused, setFocused] = useState(false)
 
 	useHotkeys(

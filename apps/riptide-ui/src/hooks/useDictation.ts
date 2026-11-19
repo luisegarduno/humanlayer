@@ -157,7 +157,14 @@ export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
  * Records from the microphone and hands the transcript to `onText`. Press once to start and
  * again to stop; the text arrives after the host transcribes the whole recording.
  */
-export function useDictation({ onText }: { onText: (text: string) => void }) {
+export function useDictation({
+	onText,
+	onError,
+}: {
+	onText: (text: string) => void
+	/** Takes errors instead of `error`, for surfaces that show them as toasts. */
+	onError?: (message: string) => void
+}) {
 	const { supported, active } = useDictationStatus()
 	const [phase, setPhase] = useState<DictationPhase>('idle')
 	const [level, setLevel] = useState(0)
@@ -165,6 +172,12 @@ export function useDictation({ onText }: { onText: (text: string) => void }) {
 	const capture = useRef<PcmCapture | null>(null)
 	const latestOnText = useRef(onText)
 	latestOnText.current = onText
+	const latestOnError = useRef(onError)
+	latestOnError.current = onError
+	const report = (message: string) => {
+		if (latestOnError.current) latestOnError.current(message)
+		else setError(message)
+	}
 	const unmounted = useRef(false)
 	// Leaving the composer mid-recording releases the microphone.
 	useMountEffect(() => () => {
@@ -183,7 +196,7 @@ export function useDictation({ onText }: { onText: (text: string) => void }) {
 			const text = await transcribeDictation({ modelId: active.id, pcm, language: navigator.language })
 			if (text.trim()) latestOnText.current(text.trim())
 		} catch (cause) {
-			setError(dictationErrorMessage(cause, 'Could not transcribe the recording. Try again.'))
+			report(dictationErrorMessage(cause, 'Could not transcribe the recording. Try again.'))
 		} finally {
 			setPhase('idle')
 		}
@@ -207,7 +220,7 @@ export function useDictation({ onText }: { onText: (text: string) => void }) {
 			setPhase('recording')
 		} catch (cause) {
 			setPhase('idle')
-			setError(
+			report(
 				cause instanceof DOMException && cause.name === 'NotAllowedError'
 					? 'Could not use the microphone. Allow microphone access for HumanLayer in your system settings.'
 					: 'Could not find a microphone. Check that one is connected and not in use.',

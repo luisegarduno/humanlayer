@@ -1,15 +1,18 @@
 import { useHotkeys } from '@humanlayer/react-hotkeys-hook'
-import { useMemo, useState } from 'react'
+import type { RichTextEditorRef } from '@humanlayer/ui/components/rich-text-editor'
+import { useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { HotkeyScopeBoundary } from '@/components/HotkeyScopeBoundary'
+import { WiredDictationButton } from '@/components/WiredDictationButton'
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
 import { useFormFieldSubmitHotkey } from '@/hooks/hotkeys/useFormFieldSubmitHotkey'
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useViewportFileDrop } from '@/hooks/useViewportFileDrop'
 import { formatShortcut, resolveKeybindingDisplay } from '@/hotkeysCatalog'
 import { createUniqueUploadFileNames } from '@/lib/unique-upload-file-names'
+import { isElectron } from '@/lib/utils'
 import {
 	createLauncherV3DefaultValues,
 	getLaunchReadiness,
@@ -88,6 +91,8 @@ export function LauncherV3Form({
 	const [blockedReason, setBlockedReason] = useState<LauncherV3LaunchBlocker | null>(null)
 	const [waitingForIdentity, setWaitingForIdentity] = useState(false)
 	const [projectCreateOpen, setProjectCreateOpen] = useState(false)
+	// Shared by the prompt and the dictation control, which inserts at the prompt's caret.
+	const promptEditorRef = useRef<RichTextEditorRef>(null)
 	const workspace = useLauncherV3Workspace(control)
 	const project = useLauncherV3Project(control)
 	const selectedHost = useLauncherSelectedHost(control)
@@ -254,6 +259,7 @@ export function LauncherV3Form({
 						disabled={formDisabled}
 						onFilePaste={onAddFiles}
 						onSubmit={() => void submitCommittedSnapshot()}
+						editorRef={promptEditorRef}
 					/>
 					<LauncherAttachmentChipsWired
 						key="uploads"
@@ -269,6 +275,10 @@ export function LauncherV3Form({
 							onAddFiles={onAddFiles}
 							disabled={formDisabled}
 						/>
+						{/* Dictation runs on the desktop host; leaving the slot out elsewhere keeps the tray gap even. */}
+						{isElectron() ? (
+							<WiredDictationButton key="dictation" editorRef={promptEditorRef} disabled={formDisabled} />
+						) : null}
 						<LauncherPermissionControlWired key="permission" control={control} disabled={formDisabled} />
 						<LauncherHostControlWired key="host" control={control} disabled={formDisabled} />
 						<LauncherDirectoryControlWired
