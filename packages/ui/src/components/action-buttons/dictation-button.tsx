@@ -2,7 +2,7 @@ import { Button } from '@humanlayer/ui/components/button'
 import { KeyboardShortcut } from '@humanlayer/ui/components/keyboard-shortcut'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@humanlayer/ui/components/tooltip'
 import { cn } from '@humanlayer/ui/lib/utils'
-import { Loader2, Mic, Square } from 'lucide-react'
+import { Loader2, Mic } from 'lucide-react'
 
 export type DictationButtonState = 'idle' | 'starting' | 'recording' | 'transcribing'
 
@@ -41,7 +41,17 @@ export function DictationButton({ state, shortcut, disabled, onClick, onCancel }
           type="button"
           size="sm"
           variant="ghost"
-          className={cn('h-7 px-2', recording && 'text-destructive hover:text-destructive')}
+          className={cn(
+            'h-7 px-2',
+            // Matches BypassButton's enabled state: a red box, with the icon pulsing like the bypass icon on a session.
+            recording && [
+              'bg-[var(--terminal-error)]/15',
+              'text-[var(--terminal-error)]',
+              'border-[var(--terminal-error)]/40',
+              'hover:bg-[var(--terminal-error)]/25',
+              'hover:border-[var(--terminal-error)]',
+            ],
+          )}
           aria-label={LABELS[state]}
           aria-pressed={recording}
           disabled={disabled || busy}
@@ -56,10 +66,8 @@ export function DictationButton({ state, shortcut, disabled, onClick, onCancel }
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : recording ? (
-            <Square className="h-3 w-3 animate-pulse" fill="currentColor" />
           ) : (
-            <Mic className="h-3.5 w-3.5" />
+            <Mic className={cn('h-3.5 w-3.5', recording && 'animate-pulse-error')} />
           )}
         </Button>
       </TooltipTrigger>
