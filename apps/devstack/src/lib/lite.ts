@@ -31,6 +31,16 @@ export type LiteOptions = {
 	 * artifacts). The app still starts, but those features do not work, so this is not recommended.
 	 */
 	minimal?: boolean
+	/**
+	 * Where the built riptide-cloud web app lives. Caddy serves it as files when RIPTIDE_LITE_CLOUD
+	 * is on, so it opens no extra port. Defaults to apps/riptide-cloud/dist under the current folder.
+	 */
+	cloudDist?: string
+}
+
+/** True for RIPTIDE_LITE_CLOUD=1, true or yes. */
+export function liteCloudEnabled(env: Env): boolean {
+	return ['1', 'true', 'yes'].includes((env.RIPTIDE_LITE_CLOUD ?? '').trim().toLowerCase())
 }
 
 export type LitePort = {
@@ -40,7 +50,8 @@ export type LitePort = {
 	port: number
 }
 
-export type LiteRoute = { origin: string; backend: string }
+/** A route either proxies to a local server, or serves a built single-page app from a folder. */
+export type LiteRoute = { origin: string; backend: string } | { origin: string; root: string }
 
 export type LitePlan = {
 	composeServices: LiteComposeService[]
@@ -48,6 +59,8 @@ export type LitePlan = {
 	api: { port: number; hostname: '127.0.0.1' }
 	electricProxy: { port: number; hostname: '127.0.0.1' }
 	routes: LiteRoute[]
+	/** Set when RIPTIDE_LITE_CLOUD is on: the built cloud app to serve, and the env to build it with. */
+	cloud?: { dist: string; origin: string }
 	caddyfile: string
 	/**
 	 * Origin variables to pass to the API and sync proxy so they agree with the routes. Set only
@@ -98,9 +111,11 @@ function listenPort(url: URL): number {
 }
 
 export function renderLiteCaddyfile(routes: readonly LiteRoute[]): string {
-	const sites = routes.map(
-		(route) =>
-			`${route.origin} {\n\treverse_proxy ${route.backend} {\n\t\tflush_interval -1\n\t}\n\theader Cache-Control "no-cache, no-transform"\n\theader X-Accel-Buffering "no"\n}`,
+	const sites = routes.map((route) =>
+		'root' in route
+			? // Unknown paths fall back to index.html so the app's own router handles them.
+				`${route.origin} {\n\troot * ${JSON.stringify(route.root)}\n\ttry_files {path} /index.html\n\tfile_server\n}`
+			: `${route.origin} {\n\treverse_proxy ${route.backend} {\n\t\tflush_interval -1\n\t}\n\theader Cache-Control "no-cache, no-transform"\n\theader X-Accel-Buffering "no"\n}`,
 	)
 	// admin off: no admin API on 2019. disable_redirects: no HTTP-to-HTTPS listener on 80.
 	// local_certs: certificates come from Caddy's local CA (the one devstack already trusts), so
@@ -132,6 +147,15 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 		}
 		for (const name of ['VITE_PUBLIC_SYNC_ORIGIN', 'RIPTIDE_SYNC_ORIGIN', 'RIPTIDE_DAEMON_SYNC_ORIGIN']) {
 			originEnv[name] = syncOrigin.origin
+		}
+	}
+	// The API sends GitHub and other connect flows back to the cloud origin, so keep it on the same port.
+	const cloudOrigin = env.VITE_PUBLIC_CLOUD_ORIGIN
+		? withPort(requireHttpsOrigin(env, 'VITE_PUBLIC_CLOUD_ORIGIN'))
+		: undefined
+	if (cloudOrigin && httpsPort !== undefined) {
+		for (const name of ['VITE_PUBLIC_CLOUD_ORIGIN', 'CLOUD_ORIGIN', 'RIPTIDE_DAEMON_CLOUD_ORIGIN']) {
+			originEnv[name] = cloudOrigin.origin
 		}
 	}
 
@@ -166,6 +190,17 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 		}
 	}
 
+	let cloud: LitePlan['cloud']
+	if (liteCloudEnabled(env)) {
+		if (!cloudOrigin) {
+			throw new LiteConfigError(
+				'RIPTIDE_LITE_CLOUD is on, but VITE_PUBLIC_CLOUD_ORIGIN is missing from .env. Run `bun --bun run devstack sync` once to generate it.',
+			)
+		}
+		cloud = { dist: options.cloudDist ?? 'apps/riptide-cloud/dist', origin: cloudOrigin.origin }
+		routes.push({ origin: cloud.origin, root: cloud.dist })
+	}
+
 	const caddyPorts = [...new Set(routes.map((route) => listenPort(new URL(route.origin))))]
 	ports.push(...caddyPorts.map((port) => ({ service: 'Caddy (https)', host: '127.0.0.1' as const, port })))
 
@@ -175,6 +210,7 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 		api: { port: apiPort, hostname: '127.0.0.1' },
 		electricProxy: { port: proxyPort, hostname: '127.0.0.1' },
 		routes,
+		cloud,
 		caddyfile: renderLiteCaddyfile(routes),
 		ports,
 		originEnv,
@@ -199,10 +235,7 @@ export function planLiteAppBuild(env: Env): LiteAppBuild {
 		VITE_PUBLIC_RIPTIDE_API_ORIGIN: api.origin,
 		VITE_PUBLIC_SYNC_ORIGIN: sync.origin,
 	}
-	if (env.VITE_PUBLIC_CLOUD_ORIGIN) {
-		const cloud = new URL(env.VITE_PUBLIC_CLOUD_ORIGIN)
-		if (env.RIPTIDE_LITE_HTTPS_PORT) cloud.port = env.RIPTIDE_LITE_HTTPS_PORT
-		build.VITE_PUBLIC_CLOUD_ORIGIN = cloud.origin
-	}
+	const cloud = plan.originEnv.VITE_PUBLIC_CLOUD_ORIGIN ?? env.VITE_PUBLIC_CLOUD_ORIGIN
+	if (cloud) build.VITE_PUBLIC_CLOUD_ORIGIN = new URL(cloud).origin
 	return build
 }

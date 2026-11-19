@@ -110,6 +110,32 @@ describe('planLite', () => {
 		})
 	})
 
+	it('serves the built cloud app on the lite port when RIPTIDE_LITE_CLOUD is on, with no new port', () => {
+		const withCloud = {
+			...env,
+			VITE_PUBLIC_CLOUD_ORIGIN: 'https://cloud.test.localhost',
+			RIPTIDE_LITE_HTTPS_PORT: '47448',
+		}
+		const off = planLite(withCloud)
+		const on = planLite({ ...withCloud, RIPTIDE_LITE_CLOUD: '1' }, { cloudDist: '/repo/apps/riptide-cloud/dist' })
+
+		expect(off.cloud).toBeUndefined()
+		expect(on.cloud).toEqual({
+			dist: '/repo/apps/riptide-cloud/dist',
+			origin: 'https://cloud.test.localhost:47448',
+		})
+		expect(on.ports).toEqual(off.ports)
+		expect(on.caddyfile).toContain(
+			'https://cloud.test.localhost:47448 {\n\troot * "/repo/apps/riptide-cloud/dist"\n\ttry_files {path} /index.html\n\tfile_server\n}',
+		)
+		// The API sends connect flows (GitHub) back to the cloud origin, so it moves with the port.
+		expect(off.originEnv.CLOUD_ORIGIN).toBe('https://cloud.test.localhost:47448')
+	})
+
+	it('explains that the cloud toggle needs a cloud origin', () => {
+		expect(() => planLite({ ...env, RIPTIDE_LITE_CLOUD: 'true' })).toThrow(/VITE_PUBLIC_CLOUD_ORIGIN/)
+	})
+
 	it('explains how to fix a missing devstack value', () => {
 		const { RIPTIDE_API_PORT: _, ...missing } = env
 		expect(() => planLite(missing)).toThrow(LiteConfigError)

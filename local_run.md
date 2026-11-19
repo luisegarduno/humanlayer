@@ -5,6 +5,7 @@ Run every command from `~/Desktop/Tools/humanlayer`. This assumes the one-time s
 ```bash
 RIPTIDE_LITE_HTTPS_PORT=47448
 RIPTIDE_LITE_APPIMAGE_DIR=/full/path/to/your/appimage/folder
+RIPTIDE_LITE_CLOUD=1   # optional: serves the cloud app (org settings, GitHub) at https://cloud.main.localhost:47448
 ```
 
 ## 1. Start and use the app
@@ -28,4 +29,4 @@ If you only changed the API, sync proxy or database, skip step 3.
 2. Press `Ctrl+C` in the lite mode terminal. This stops the API, sync proxy and Caddy.
 3. Stop the database and other containers: `bun --bun run riptide:lite:down`
 
-If the app doesn't close: `pkill -f HumanLayerElectronLocal`. Your data stays in Docker volumes between runs.
+If the app doesn't close: `pkill -f '/tmp/\.mount_HumanL.*/HumanLayerElectronLocal'`. Your data stays in Docker volumes between runs.
