@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ensureCaddy, parseCaddyProcesses, renderCaddyConfig } from '../lib/caddy'
+import { DEFAULT_CADDY_BIND, ensureCaddy, parseCaddyProcesses, renderCaddyConfig, resolveCaddyBind } from '../lib/caddy'
 import { REGISTRY_VERSION, type DevstackRegistry, type StackRecord } from '../lib/registry'
 
 const hostBackends = [
@@ -193,5 +193,29 @@ describe.skipIf(Boolean(process.env.CI))('parseCaddyProcesses', () => {
 		)
 
 		expect(conflicts).toEqual([{ pid: 202, command: '/opt/homebrew/bin/caddy run --config Caddyfile' }])
+	})
+})
+
+describe('Caddy listener binding', () => {
+	it('binds site listeners to loopback by default', () => {
+		const config = renderCaddyConfig([])
+
+		expect(config).toContain(`{\n\tdefault_bind 127.0.0.1 [::1]\n}\n\nhttps://devstack.localhost {`)
+	})
+
+	it('omits default_bind when the bind is null so Caddy listens on every interface', () => {
+		expect(renderCaddyConfig([], { bind: null })).not.toContain('default_bind')
+	})
+
+	it('resolves DEVSTACK_CADDY_BIND values', () => {
+		expect(resolveCaddyBind(undefined)).toBe(DEFAULT_CADDY_BIND)
+		expect(resolveCaddyBind('  ')).toBe(DEFAULT_CADDY_BIND)
+		expect(resolveCaddyBind('ALL')).toBeNull()
+		expect(resolveCaddyBind(' 192.168.1.20   127.0.0.1 ')).toBe('192.168.1.20 127.0.0.1')
+	})
+
+	it('rejects values that could inject Caddyfile directives', () => {
+		expect(() => resolveCaddyBind('127.0.0.1\n}\n:8080 {')).toThrow('DEVSTACK_CADDY_BIND')
+		expect(() => resolveCaddyBind('127.0.0.1 { }')).toThrow('DEVSTACK_CADDY_BIND')
 	})
 })
