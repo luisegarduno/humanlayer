@@ -25,6 +25,7 @@ import { UnreadSessionsTracker } from '@/components/UnreadSessionsTracker'
 import { UpdateCheckHandler } from '@/components/UpdateCheckHandler'
 import { UpdateDetailsDialog } from '@/components/UpdateDetailsDialog'
 import { WindowStateHandler } from '@/components/WindowStateHandler'
+import { WiredDeleteWorktreeDialog } from '@/components/WiredDeleteWorktreeDialog'
 import { ZoomHandler } from '@/components/ZoomHandler'
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useDaemonManager } from '@/hooks/use-daemon-manager'
@@ -92,6 +93,7 @@ function AuthenticatedProviders({
 								{!minimalist && <DaemonUpdateNoticeHandler />}
 								{!minimalist && <UpdateDetailsDialog />}
 								<ArtifactSharingDialogHost />
+								<WiredDeleteWorktreeDialog />
 								<WiredDiffWorkerPoolProvider>{children}</WiredDiffWorkerPoolProvider>
 								{import.meta.env.DEV ? <FocusDebugHud /> : null}
 								<HotkeyScopeDebugger />
