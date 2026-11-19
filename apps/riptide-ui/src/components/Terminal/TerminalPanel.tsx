@@ -12,6 +12,7 @@ import { HotkeyScopeBoundary } from '@/components/HotkeyScopeBoundary'
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
 import { useAppHotkeys } from '@/hooks/hotkeys/useAppHotkeys'
 import { useTerminalSession } from '@/hooks/terminal/useTerminalSession'
+import { toggleTerminalShortcut } from '@/hotkeysCatalog'
 
 const MIN_HEIGHT = 100
 const MAX_HEIGHT_PERCENT = 0.8
@@ -198,7 +199,7 @@ function TerminalBody({
 									'Close'
 								) : (
 									<>
-										Close terminal <KeyboardShortcut>⌘+J</KeyboardShortcut>
+										Close terminal <KeyboardShortcut>{toggleTerminalShortcut}</KeyboardShortcut>
 									</>
 								)}
 							</p>
@@ -296,7 +297,7 @@ export function TerminalPanel({
 		setIsDragging(false)
 	}, [])
 
-	// Cmd+J to close terminal (scoped to TERMINAL so it fires when terminal has focus)
+	// Cmd+J (Ctrl+J off a Mac) to close terminal (scoped to TERMINAL so it fires when terminal has focus)
 	useAppHotkeys(
 		'mod+j',
 		() => {
