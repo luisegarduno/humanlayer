@@ -10,6 +10,10 @@ afterPack: ./scripts/set-updater-cache-name.cjs
 publish: null
 asarUnpack:
   - node_modules/node-pty/**
+  # transcribe.cpp opens its native libraries with an FFI loader that cannot read from the ASAR.
+  - node_modules/koffi/**
+  - node_modules/@koromix/**
+  - node_modules/@transcribe-cpp/**
 npmRebuild: true
 directories:
   output: release

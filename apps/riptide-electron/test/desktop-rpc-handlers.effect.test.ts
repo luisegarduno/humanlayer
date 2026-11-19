@@ -35,6 +35,7 @@ import { ElectronUpdaterService } from '../src/updater/electron-updater.service'
 import { WindowService, type WindowServiceShape } from '../src/window/window-service'
 import { WindowThemeError } from '../src/window/window.errors'
 import { deepLinkServiceTestLayer } from './deep-link-service.test-layer'
+import { DictationServiceTestLayer } from './dictation-service.test-layer'
 import { ptyServiceTestLayer } from './pty-service.test-layer'
 import { workspaceFilesystemServicesTestLayer } from './workspace-filesystem-services.test-layer'
 
@@ -125,6 +126,7 @@ const statefulDomainServices = Layer.mergeAll(
 	updaterService,
 	NodeServices.layer,
 	Layer.succeed(DirectoryPicker, DirectoryPicker.of({ pickDirectory: Effect.succeed(pickedDirectory) })),
+	DictationServiceTestLayer,
 )
 const windowService = (setWindowTheme: WindowServiceShape['setWindowTheme'] = () => Effect.void) =>
 	Layer.succeed(

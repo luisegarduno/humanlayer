@@ -8,6 +8,13 @@ import { createPtyHandler } from './handlers/create-pty'
 import { daemonLifecycleEventsHandler } from './handlers/daemon-lifecycle-events'
 import { deepLinkEventsHandler, takePendingDeepLinkHandler } from './handlers/deep-links'
 import { detachPtyHandler } from './handlers/detach-pty'
+import {
+	deleteDictationModelHandler,
+	downloadDictationModelHandler,
+	getDictationStatusHandler,
+	restartAudioServiceHandler,
+	transcribeDictationHandler,
+} from './handlers/dictation'
 import { downloadUpdateHandler } from './handlers/download-update'
 import {
 	browseDirectoriesHandler,
@@ -104,6 +111,11 @@ export const DesktopRpcHandlers = DesktopRpc.omit('DragWindow').toLayer({
 	InspectTaskWorktrees: inspectTaskWorktreesHandler,
 	RemoveTaskWorktree: removeTaskWorktreeHandler,
 	PickDirectory: pickDirectoryHandler,
+	GetDictationStatus: getDictationStatusHandler,
+	DownloadDictationModel: downloadDictationModelHandler,
+	DeleteDictationModel: deleteDictationModelHandler,
+	TranscribeDictation: transcribeDictationHandler,
+	RestartAudioService: restartAudioServiceHandler,
 })
 
 export type DesktopRpcHandlerServices = Layer.Success<typeof DesktopRpcHandlers>
