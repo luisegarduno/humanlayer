@@ -11,7 +11,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const STATES: Array<{ state: DictationButtonState; note: string }> = [
-  { state: 'setup', note: 'No speech model downloaded' },
   { state: 'idle', note: 'Ready' },
   { state: 'starting', note: 'Opening the microphone' },
   { state: 'recording', note: 'Recording' },
@@ -24,7 +23,7 @@ export const AllStates: Story = {
     <div className="flex flex-col gap-4">
       {STATES.map(({ state, note }) => (
         <div key={state} className="flex items-center gap-3">
-          <DictationButton state={state} onClick={() => {}} onCancel={() => {}} />
+          <DictationButton state={state} shortcut="Ctrl+D" onClick={() => {}} onCancel={() => {}} />
           <span className="text-sm text-muted-foreground">{note}</span>
         </div>
       ))}

@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { LoaderCircle, Mic, Square } from 'lucide-react'
 import type { RefObject } from 'react'
 
@@ -6,7 +5,7 @@ import { useDictation } from '@/hooks/useDictation'
 import { insertDictatedText } from '@/minimalist/lib/dictation'
 
 /**
- * The microphone in the composer bar, in the desktop app only. Press to record, press again to
+ * The microphone in the composer bar, in the desktop app once a speech model is installed. Press to record, press again to
  * stop; the transcript lands at the caret. Speech is transcribed on this device.
  */
 export function DictationButton({
@@ -20,7 +19,6 @@ export function DictationButton({
 	textarea: RefObject<HTMLTextAreaElement | null>
 	disabled: boolean
 }) {
-	const navigate = useNavigate()
 	const dictation = useDictation({
 		onText: (text) => {
 			const element = textarea.current
@@ -38,19 +36,6 @@ export function DictationButton({
 		},
 	})
 
-	if (dictation.needsModel)
-		return (
-			<button
-				type="button"
-				className="iconbtn"
-				title="Download a speech model in settings to dictate"
-				aria-label="Set up dictation"
-				disabled={disabled}
-				onClick={() => void navigate({ to: '/settings/general', hash: 'dictation' })}
-			>
-				<Mic className="i sm" strokeWidth={1.6} />
-			</button>
-		)
 	if (!dictation.available) return null
 
 	const { phase } = dictation

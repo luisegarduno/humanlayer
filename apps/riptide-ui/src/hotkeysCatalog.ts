@@ -233,6 +233,12 @@ export const hotkeysCatalog = {
 				display: mod(['0']),
 				desktopOnly: true,
 			},
+			toggleDictation: {
+				label: 'Start or stop dictation',
+				reactHotkeys: resolvePlatformModifier('mod+d'),
+				display: mod(['D']),
+				desktopOnly: true,
+			},
 		},
 	},
 	sessionDetail: {
@@ -331,6 +337,7 @@ export type KeybindingDisplays = {
 
 /** The terminal button hint: ⌘+J on a Mac, Ctrl+J elsewhere. */
 export const toggleTerminalShortcut = formatShortcut(hotkeysCatalog.desktopApp.shortcuts.toggleTerminal.display)
+export const toggleDictationShortcut = formatShortcut(hotkeysCatalog.desktopApp.shortcuts.toggleDictation.display)
 
 /** The sidebar footer hint: ⌘B on a Mac, the Alt+B focus shortcut elsewhere. */
 export const sidebarFooterShortcut = formatShortcut(

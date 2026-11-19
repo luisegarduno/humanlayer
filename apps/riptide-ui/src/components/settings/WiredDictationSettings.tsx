@@ -1,9 +1,11 @@
 import type { DictationModel } from '@humanlayer/riptide-electron-rpc'
 import { Button } from '@humanlayer/ui/components/button'
+import { KeyboardShortcut } from '@humanlayer/ui/components/keyboard-shortcut'
 import { Label } from '@humanlayer/ui/components/label'
 import { useState } from 'react'
 
 import { chooseDictationModel, useDictationModelActions, useDictationStatus } from '@/hooks/useDictation'
+import { toggleDictationShortcut } from '@/hotkeysCatalog'
 
 function formatSize(bytes: number): string {
 	return bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} GB` : `${Math.round(bytes / 1_000_000)} MB`
@@ -19,12 +21,15 @@ export function WiredDictationSettings() {
 	if (!supported) return null
 	const installedCount = models.filter((model) => model.installed).length
 	return (
-		<section id="dictation" className="max-w-3xl space-y-4 2xl:flex-1">
-			<h3 className="text-sm font-semibold">Dictation</h3>
-			<p className="text-sm text-muted-foreground">
-				Press the microphone in the message box to dictate. Speech is transcribed on this device, and the model
-				downloads once.
-			</p>
+		<>
+			<div className="space-y-1">
+				<Label className="text-sm font-medium">Dictation</Label>
+				<p className="text-sm text-muted-foreground">
+					Download a speech model to show a microphone in the message box. Press it or{' '}
+					<KeyboardShortcut>{toggleDictationShortcut}</KeyboardShortcut> to start and stop. Speech is
+					transcribed on this device.
+				</p>
+			</div>
 			{models.map((model) => (
 				<ModelRow
 					key={model.id}
@@ -34,7 +39,7 @@ export function WiredDictationSettings() {
 					actions={actions}
 				/>
 			))}
-		</section>
+		</>
 	)
 }
 
@@ -59,54 +64,54 @@ function ModelRow({
 	const error = download?.error ?? removeError
 
 	return (
-		<div className="space-y-2">
-			<Label className="text-sm font-medium">{model.name}</Label>
-			<div className="flex items-center justify-between gap-4">
+		<div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+			<div className="min-w-0 space-y-1">
+				<Label className="text-sm font-medium">{model.name}</Label>
 				<p className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
 					{error ?? facts.join(' · ')}
 				</p>
-				<div className="flex shrink-0 items-center gap-2">
-					{downloading ? (
-						<>
-							<span className="text-xs text-muted-foreground tabular-nums" role="status">
-								Downloading {percent}%
-							</span>
-							<Button variant="outline" size="sm" onClick={() => actions.cancel(model.id)}>
-								Cancel
-							</Button>
-						</>
-					) : model.installed ? (
-						<>
-							{canSwitch && !active ? (
-								<Button variant="outline" size="sm" onClick={() => chooseDictationModel(model.id)}>
-									Use
-								</Button>
-							) : null}
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={removing}
-								onClick={async () => {
-									setRemoving(true)
-									setRemoveError(null)
-									try {
-										await actions.remove(model.id)
-									} catch {
-										setRemoveError(`Could not delete ${model.name}. Try again.`)
-									} finally {
-										setRemoving(false)
-									}
-								}}
-							>
-								{removing ? 'Deleting…' : 'Delete'}
-							</Button>
-						</>
-					) : (
-						<Button variant="outline" size="sm" onClick={() => void actions.download(model)}>
-							{download?.error ? 'Retry download' : `Download ${formatSize(model.sizeBytes)}`}
+			</div>
+			<div className="flex items-center gap-2 sm:shrink-0">
+				{downloading ? (
+					<>
+						<span className="text-xs text-muted-foreground tabular-nums" role="status">
+							Downloading {percent}%
+						</span>
+						<Button variant="outline" size="sm" onClick={() => actions.cancel(model.id)}>
+							Cancel
 						</Button>
-					)}
-				</div>
+					</>
+				) : model.installed ? (
+					<>
+						{canSwitch && !active ? (
+							<Button variant="outline" size="sm" onClick={() => chooseDictationModel(model.id)}>
+								Use
+							</Button>
+						) : null}
+						<Button
+							variant="ghost"
+							size="sm"
+							disabled={removing}
+							onClick={async () => {
+								setRemoving(true)
+								setRemoveError(null)
+								try {
+									await actions.remove(model.id)
+								} catch {
+									setRemoveError(`Could not delete ${model.name}. Try again.`)
+								} finally {
+									setRemoving(false)
+								}
+							}}
+						>
+							{removing ? 'Deleting…' : 'Delete'}
+						</Button>
+					</>
+				) : (
+					<Button variant="outline" size="sm" onClick={() => void actions.download(model)}>
+						{download?.error ? 'Retry download' : `Download ${formatSize(model.sizeBytes)}`}
+					</Button>
+				)}
 			</div>
 		</div>
 	)

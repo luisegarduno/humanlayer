@@ -13,12 +13,11 @@ import { toast } from 'sonner'
 import { DirectorySearchInputWithFilesystem } from '@/components/DirectorySearchInputWithFilesystem'
 import { EditorSelector } from '@/components/EditorSelector'
 import { useSync } from '@/components/providers/SyncProvider'
-import { WiredDictationSettings } from '@/components/settings/WiredDictationSettings'
 import { useRecentDirectories } from '@/hooks/live-queries/useRecentDirectories'
 import { type EditorType, useSettingsStore } from '@/hooks/stores/settingsStore'
 import { validateDirectoryExists } from '@/integrations/desktop/filesystem'
 import { DEFAULT_ZOOM_LEVEL, MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, ZOOM_STEP } from '@/integrations/desktop/zoom'
-import { isDesktop, isElectron } from '@/lib/utils'
+import { isDesktop } from '@/lib/utils'
 import { useRiptideApi } from '@/orpc/client'
 
 export function GeneralSettingsSection() {
@@ -334,8 +333,6 @@ export function GeneralSettingsSection() {
 					</div>
 				)}
 			</section>
-
-			{isElectron() ? <WiredDictationSettings /> : null}
 		</div>
 	)
 }

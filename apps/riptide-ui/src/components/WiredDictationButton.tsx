@@ -1,12 +1,14 @@
-import { DictationButton, type DictationButtonState } from '@humanlayer/ui/components/action-buttons'
+import { DictationButton } from '@humanlayer/ui/components/action-buttons'
 import type { RichTextEditorRef } from '@humanlayer/ui/components/rich-text-editor'
-import { useNavigate } from '@tanstack/react-router'
 import type { Editor } from '@tiptap/react'
 import type { RefObject } from 'react'
 import { toast } from 'sonner'
 
+import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
+import { useAppHotkeys } from '@/hooks/hotkeys/useAppHotkeys'
 import { getResponseEditorContentPort } from '@/hooks/use-response-editor-content-port'
 import { useDictation } from '@/hooks/useDictation'
+import { hotkeysCatalog, toggleDictationShortcut } from '@/hotkeysCatalog'
 import { isElectron } from '@/lib/utils'
 
 /** Adds a space before the text when the caret sits right after a word. */
@@ -17,8 +19,8 @@ function withLeadingSpace(editor: Editor, text: string): string {
 }
 
 /**
- * The microphone for a rich-text message box. Desktop app only: elsewhere it renders nothing.
- * The transcript lands at the caret of the editor behind `editorRef`.
+ * The microphone for a rich-text message box, with its start/stop hotkey. Shown only in the
+ * desktop app once a speech model is installed. The transcript lands at the editor's caret.
  */
 export function WiredDictationButton(props: { editorRef: RefObject<RichTextEditorRef | null>; disabled?: boolean }) {
 	if (!isElectron()) return null
@@ -32,7 +34,6 @@ function DictationControl({
 	editorRef: RefObject<RichTextEditorRef | null>
 	disabled?: boolean
 }) {
-	const navigate = useNavigate()
 	const dictation = useDictation({
 		onText: (text) => {
 			const editor = editorRef.current?.editor
@@ -45,22 +46,31 @@ function DictationControl({
 		},
 		onError: (message) => toast.error(message),
 	})
-	if (!dictation.available && !dictation.needsModel) return null
+	const busy = dictation.phase === 'starting' || dictation.phase === 'transcribing'
 
-	const state: DictationButtonState = dictation.needsModel
-		? 'setup'
-		: dictation.phase === 'idle'
-			? 'idle'
-			: dictation.phase
+	useAppHotkeys(
+		hotkeysCatalog.desktopApp.shortcuts.toggleDictation.reactHotkeys,
+		(event) => {
+			event.preventDefault()
+			dictation.toggle()
+		},
+		{
+			scopes: [HOTKEY_SCOPES.SESSION_DETAIL, HOTKEY_SCOPES.ARTIFACT_PANEL, HOTKEY_SCOPES.TASK_NEW],
+			enabled: dictation.available && !disabled && !busy,
+			preventDefault: true,
+			enableOnFormTags: true,
+			enableOnContentEditable: true,
+		},
+		[dictation.toggle],
+	)
+
+	if (!dictation.available) return null
 	return (
 		<DictationButton
-			state={state}
+			state={dictation.phase}
+			shortcut={toggleDictationShortcut}
 			disabled={disabled}
-			onClick={() =>
-				dictation.needsModel
-					? void navigate({ to: '/settings/general', hash: 'dictation' })
-					: dictation.toggle()
-			}
+			onClick={dictation.toggle}
 			onCancel={dictation.cancel}
 		/>
 	)
