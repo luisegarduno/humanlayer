@@ -3,3 +3,10 @@ protocols:
   - name: HumanLayer Electron Local
     schemes:
       - humanlayer-electron-local
+linux:
+  # Shown in the app menu and used for the AppImage file. The executable and the embedded
+  # HumanLayerElectronLocal.desktop keep their names: the channel and the sign-in link depend on them.
+  artifactName: HumanLayer-${version}-${arch}.${ext}
+  desktop:
+    entry:
+      Name: HumanLayer

@@ -37,6 +37,7 @@ describe.skipIf(appImage === '')('built AppImage', () => {
 		const entry = await readFile(join(extracted, desktopName), 'utf8')
 		expect(entry).toMatch(/^Exec=AppRun /m)
 		expect(entry).toContain('\nMimeType=x-scheme-handler/humanlayer-electron-local;\n')
+		expect(entry).toContain('\nName=HumanLayer\n')
 	})
 
 	test('appImageDesktopEntry accepts the embedded entry', async () => {
