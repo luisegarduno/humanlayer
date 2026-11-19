@@ -79,6 +79,23 @@ describe('planLite', () => {
 		expect(plan.caddyfile).toContain('https://api.test.localhost:8443 {')
 	})
 
+	it('moves every route to RIPTIDE_LITE_HTTPS_PORT and hands the new origins to the servers', () => {
+		const plan = planLite({ ...env, RIPTIDE_LITE_HTTPS_PORT: '8443' })
+
+		expect(plan.ports.filter((port) => port.service === 'Caddy (https)').map((port) => port.port)).toEqual([8443])
+		expect(plan.routes.map((route) => route.origin)).toEqual([
+			'https://api.test.localhost:8443',
+			'https://sync.test.localhost:8443',
+			'https://s3.test.localhost:8443',
+		])
+		expect(plan.originEnv).toMatchObject({
+			RIPTIDE_API_ORIGIN: 'https://api.test.localhost:8443',
+			RIPTIDE_SYNC_ORIGIN: 'https://sync.test.localhost:8443',
+			S3_ARTIFACTS_ENDPOINT: 'https://s3.test.localhost:8443',
+		})
+		expect(planLite(env).originEnv).toEqual({})
+	})
+
 	it('explains how to fix a missing devstack value', () => {
 		const { RIPTIDE_API_PORT: _, ...missing } = env
 		expect(() => planLite(missing)).toThrow(LiteConfigError)

@@ -49,6 +49,11 @@ export type LitePlan = {
 	electricProxy: { port: number; hostname: '127.0.0.1' }
 	routes: LiteRoute[]
 	caddyfile: string
+	/**
+	 * Origin variables to pass to the API and sync proxy so they agree with the routes. Set only
+	 * when RIPTIDE_LITE_HTTPS_PORT moves the routes off the port in `.env`.
+	 */
+	originEnv: Record<string, string>
 	/** Every TCP port the plan opens on the host. */
 	ports: LitePort[]
 }
@@ -111,8 +116,24 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 	const postgresPort = requirePort(env, 'DEVSTACK_POSTGRES_PORT')
 	const electricPort = requirePort(env, 'DEVSTACK_ELECTRIC_PORT')
 	const redisPort = requirePort(env, 'DEVSTACK_REDIS_PORT')
-	const apiOrigin = requireHttpsOrigin(env, 'VITE_PUBLIC_RIPTIDE_API_ORIGIN')
-	const syncOrigin = requireHttpsOrigin(env, 'VITE_PUBLIC_SYNC_ORIGIN')
+	const httpsPort = env.RIPTIDE_LITE_HTTPS_PORT ? requirePort(env, 'RIPTIDE_LITE_HTTPS_PORT') : undefined
+	const withPort = (url: URL): URL => {
+		if (httpsPort === undefined) return url
+		const moved = new URL(url)
+		moved.port = String(httpsPort)
+		return moved
+	}
+	const apiOrigin = withPort(requireHttpsOrigin(env, 'VITE_PUBLIC_RIPTIDE_API_ORIGIN'))
+	const syncOrigin = withPort(requireHttpsOrigin(env, 'VITE_PUBLIC_SYNC_ORIGIN'))
+	const originEnv: Record<string, string> = {}
+	if (httpsPort !== undefined) {
+		for (const name of ['VITE_PUBLIC_RIPTIDE_API_ORIGIN', 'RIPTIDE_API_ORIGIN', 'RIPTIDE_DAEMON_API_ORIGIN']) {
+			originEnv[name] = apiOrigin.origin
+		}
+		for (const name of ['VITE_PUBLIC_SYNC_ORIGIN', 'RIPTIDE_SYNC_ORIGIN', 'RIPTIDE_DAEMON_SYNC_ORIGIN']) {
+			originEnv[name] = syncOrigin.origin
+		}
+	}
 
 	const routes: LiteRoute[] = [
 		{ origin: apiOrigin.origin, backend: `127.0.0.1:${apiPort}` },
@@ -138,7 +159,11 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 		// The app uploads files to the S3 endpoint directly. Devstack points it at a Caddy https
 		// route, because a webview blocks plain-http uploads from an https page.
 		const s3 = env.S3_ARTIFACTS_ENDPOINT ? new URL(env.S3_ARTIFACTS_ENDPOINT) : undefined
-		if (s3?.protocol === 'https:') routes.push({ origin: s3.origin, backend: `127.0.0.1:${minioPort}` })
+		if (s3?.protocol === 'https:') {
+			const origin = withPort(s3).origin
+			routes.push({ origin, backend: `127.0.0.1:${minioPort}` })
+			if (httpsPort !== undefined) originEnv.S3_ARTIFACTS_ENDPOINT = origin
+		}
 	}
 
 	const caddyPorts = [...new Set(routes.map((route) => listenPort(new URL(route.origin))))]
@@ -152,5 +177,6 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 		routes,
 		caddyfile: renderLiteCaddyfile(routes),
 		ports,
+		originEnv,
 	}
 }

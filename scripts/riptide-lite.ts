@@ -93,12 +93,13 @@ async function main(): Promise<void> {
 		return
 	}
 
-	// The shared devstack Caddy (from `bun run riptide` or `riptide:electron`) also listens on 443.
+	// The shared devstack Caddy (from `bun run riptide` or `riptide:electron`) and the Linux SSH tunnel
+	// use the same ports.
 	for (const port of plan.ports.filter((entry) => entry.service === 'Caddy (https)')) {
 		if (!(await portIsFree(port.port))) {
 			throw new Error(
-				`Port ${port.port} is already in use, most likely by the devstack Caddy from \`bun run riptide\`.\n` +
-					`Stop it first (\`pkill -f "caddy run"\`), then run lite mode again.`,
+				`Port ${port.port} is already in use, most likely by the SSH tunnel or the devstack Caddy from \`bun run riptide\`.\n` +
+					`Stop it first, then run lite mode again.`,
 			)
 		}
 	}
@@ -130,10 +131,12 @@ async function main(): Promise<void> {
 	start('caddy', 'caddy', ['run', '--adapter', 'caddyfile', '--config', caddyfilePath], process.env)
 	start('api', 'bun', ['--bun', 'run', 'apps/riptide-api/src/index.ts'], {
 		...process.env,
+		...plan.originEnv,
 		RIPTIDE_API_HOSTNAME: plan.api.hostname,
 	})
 	start('sync', 'bun', ['run', 'apps/riptide-electric-proxy/src/index.ts'], {
 		...process.env,
+		...plan.originEnv,
 		RIPTIDE_ELECTRIC_PROXY_HOSTNAME: plan.electricProxy.hostname,
 	})
 
