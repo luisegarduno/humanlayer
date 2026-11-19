@@ -7,6 +7,11 @@
  *   bun --bun run riptide:lite --minimal   start without Durable Streams and MinIO (no live agent output; not recommended)
  *   bun --bun run riptide:lite --print     show the plan and the Caddyfile, start nothing
  *   bun --bun run riptide:lite --down      stop the lite containers
+ *   bun --bun run riptide:lite --app       start, open the packaged app, and stop everything
+ *                                          (containers too) when the app closes. The HumanLayer
+ *                                          menu entry runs this
+ *   bun --bun run riptide:lite:install-launcher
+ *                                          add the HumanLayer menu entry that runs --app
  *   bun --bun run riptide:lite:package:linux
  *                                          rebuild the Linux AppImage against the lite addresses and
  *                                          replace the copy in RIPTIDE_LITE_APPIMAGE_DIR
@@ -19,19 +24,24 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { chmod, copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 import {
+	appLaunchEnv,
+	dotenvKeys,
 	LITE_COMPOSE_SERVICES,
 	LiteConfigError,
 	type LitePlan,
 	planLite,
 	planLiteAppBuild,
+	renderLiteLauncher,
 } from '../apps/devstack/src/lib/lite'
 
 const repoRoot = resolve(import.meta.dirname, '..')
 const args = new Set(process.argv.slice(2))
 const minimal = args.has('--minimal')
+const appMode = args.has('--app')
+const liteHome = join(homedir(), '.humanlayer', 'riptide', 'lite')
 const cloudDist = join(repoRoot, 'apps', 'riptide-cloud', 'dist')
 
 /** Build the cloud web app with the lite addresses, so its links and sign-in use the lite port. */
@@ -66,7 +76,8 @@ function compose(...rest: string[]): string[] {
 
 function run(command: string, commandArgs: string[], env: NodeJS.ProcessEnv = process.env): Promise<void> {
 	return new Promise((resolvePromise, reject) => {
-		const child = spawn(command, commandArgs, { cwd: repoRoot, env, stdio: 'inherit' })
+		// stdin is ignored so a run from the menu entry, which has no terminal, behaves the same.
+		const child = spawn(command, commandArgs, { cwd: repoRoot, env, stdio: ['ignore', 'inherit', 'inherit'] })
 		child.once('error', reject)
 		child.once('exit', (code) =>
 			code === 0
@@ -109,6 +120,82 @@ function pipeWithPrefix(child: ChildProcess, name: string): void {
 
 // Builds before the rename were called HumanLayerElectronLocal-*; match both so an old copy is replaced.
 const APPIMAGE = /^HumanLayer(?:ElectronLocal)?-.*-x86_64\.AppImage$/
+// The packaged app's executable inside the mounted AppImage, which outlives the AppImage process
+// when the app was already open.
+const APP_PROCESS = '/tmp/\\.mount_HumanL.*/HumanLayerElectronLocal'
+
+/** RIPTIDE_LITE_APPIMAGE_DIR, default ~/Applications. */
+function appImageDir(): string {
+	const configuredDir = process.env.RIPTIDE_LITE_APPIMAGE_DIR
+	return configuredDir ? resolve(configuredDir.replace(/^~(?=$|\/)/, homedir())) : join(homedir(), 'Applications')
+}
+
+async function findAppImage(): Promise<string> {
+	const dir = appImageDir()
+	const found = (await readdir(dir).catch(() => [])).filter((name) => APPIMAGE.test(name)).sort()
+	if (!found.length) {
+		throw new Error(`No HumanLayer AppImage in ${dir}. Build it with \`bun --bun run riptide:lite:package:linux\`.`)
+	}
+	return join(dir, found.at(-1)!)
+}
+
+/**
+ * Add the HumanLayer menu entry. It runs a script that starts lite mode with --app, so one click
+ * starts the services, opens the app, and stops everything when the app closes. The app's own
+ * menu entry is hidden (NoDisplay in electron-builder.local.yml), so the menu shows one HumanLayer.
+ */
+async function installLauncher(): Promise<void> {
+	const scriptPath = join(liteHome, 'launch.sh')
+	const applicationsDir = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'applications')
+	const entryPath = join(applicationsDir, 'humanlayer-lite.desktop')
+	const launcher = renderLiteLauncher({
+		repoRoot,
+		bunDir: dirname(process.execPath),
+		scriptPath,
+		logPath: join(liteHome, 'launcher.log'),
+		iconName: 'HumanLayerElectronLocal',
+	})
+	await mkdir(liteHome, { recursive: true })
+	await mkdir(applicationsDir, { recursive: true })
+	await writeFile(scriptPath, launcher.script, { mode: 0o755 })
+	await chmod(scriptPath, 0o755)
+	await writeFile(entryPath, launcher.desktopEntry)
+	await run('update-desktop-database', [applicationsDir]).catch(() => undefined)
+	console.log(`\nInstalled the HumanLayer menu entry (${entryPath}).`)
+	console.log(`It logs to ${join(liteHome, 'launcher.log')}.`)
+}
+
+async function waitForApi(port: number, timeoutMs = 90_000): Promise<void> {
+	const deadline = Date.now() + timeoutMs
+	while (Date.now() < deadline) {
+		const ok = await fetch(`http://127.0.0.1:${port}/health`)
+			.then((response) => response.ok)
+			.catch(() => false)
+		if (ok) return
+		await new Promise((done) => setTimeout(done, 250))
+	}
+	throw new Error(`The API did not answer on port ${port} within ${timeoutMs / 1000} seconds.`)
+}
+
+function appProcessRunning(): Promise<boolean> {
+	return new Promise((done) => {
+		const child = spawn('pgrep', ['-f', APP_PROCESS], { stdio: 'ignore' })
+		child.once('error', () => done(false))
+		child.once('exit', (code) => done(code === 0))
+	})
+}
+
+/** Open the packaged app without the repo's .env values, which point at the dev servers. */
+async function openApp(): Promise<ChildProcess> {
+	const appImage = await findAppImage()
+	const dotenv = await readFile(join(repoRoot, '.env'), 'utf8').catch(() => '')
+	console.log(`\nOpening ${appImage}`)
+	return spawn(appImage, [], {
+		cwd: homedir(),
+		env: appLaunchEnv(process.env, dotenvKeys(dotenv)),
+		stdio: ['ignore', 'pipe', 'pipe'],
+	})
+}
 
 /**
  * Rebuild the Linux AppImage against the lite addresses, then replace the copy in
@@ -124,10 +211,7 @@ async function packageLinux(): Promise<void> {
 
 	const built = (await readdir(releaseDir)).filter((name) => APPIMAGE.test(name))
 	if (built.length !== 1) throw new Error(`Expected one AppImage in ${releaseDir}, found ${built.length}`)
-	const configuredDir = process.env.RIPTIDE_LITE_APPIMAGE_DIR
-	const appsDir = configuredDir
-		? resolve(configuredDir.replace(/^~(?=$|\/)/, homedir()))
-		: join(homedir(), 'Applications')
+	const appsDir = appImageDir()
 	await mkdir(appsDir, { recursive: true })
 	for (const old of (await readdir(appsDir)).filter((name) => APPIMAGE.test(name))) {
 		await rm(join(appsDir, old))
@@ -139,12 +223,18 @@ async function packageLinux(): Promise<void> {
 
 	const plan = planLite(process.env, { cloudDist })
 	if (plan.cloud) await buildCloud(plan)
-	console.log('\nStart lite mode and open the app.')
+	await installLauncher()
+	console.log('\nOpen HumanLayer from the app menu.')
 }
 
 async function main(): Promise<void> {
 	if (args.has('--package-linux')) {
 		await packageLinux()
+		return
+	}
+
+	if (args.has('--install-launcher')) {
+		await installLauncher()
 		return
 	}
 
@@ -154,7 +244,7 @@ async function main(): Promise<void> {
 	}
 
 	const plan = planLite(process.env, { minimal, cloudDist })
-	const caddyDir = join(homedir(), '.humanlayer', 'riptide', 'lite', process.env.DEVSTACK_ID ?? 'default')
+	const caddyDir = join(liteHome, process.env.DEVSTACK_ID ?? 'default')
 	const caddyfilePath = join(caddyDir, 'Caddyfile')
 
 	if (args.has('--print')) {
@@ -167,6 +257,15 @@ async function main(): Promise<void> {
 	// use the same ports.
 	for (const port of plan.ports.filter((entry) => entry.service === 'Caddy (https)')) {
 		if (!(await portIsFree(port.port))) {
+			if (appMode) {
+				// Most likely lite mode is already running (a second click on the menu entry).
+				// Opening the app again focuses its window.
+				console.log(`Port ${port.port} is in use, so lite mode is probably running already. Opening the app.`)
+				const app = await openApp()
+				pipeWithPrefix(app, 'app')
+				await new Promise((done) => app.once('exit', done))
+				return
+			}
 			throw new Error(
 				`Port ${port.port} is already in use, most likely by the SSH tunnel or the devstack Caddy from \`bun run riptide\`.\n` +
 					`Stop it first, then run lite mode again.`,
@@ -217,28 +316,61 @@ async function main(): Promise<void> {
 	})
 
 	let stopping = false
-	const stopAll = (code: number) => {
+	const stopAll = (code: number, stopContainers = false) => {
 		if (stopping) return
 		stopping = true
 		for (const { child } of children) child.kill('SIGTERM')
-		setTimeout(() => process.exit(code), 3_000).unref()
-		Promise.all(children.map(({ child }) => new Promise((done) => child.once('exit', done)))).then(() =>
-			process.exit(code),
+		const exited = Promise.all(
+			children.map(({ child }) =>
+				child.exitCode !== null ? undefined : new Promise((done) => child.once('exit', done)),
+			),
 		)
+		const timeout = new Promise((done) => setTimeout(done, 3_000).unref())
+		void Promise.race([exited, timeout])
+			.then(async () => {
+				if (!stopContainers) return
+				console.log('\nStopping the containers')
+				await run('docker', compose('stop', ...LITE_COMPOSE_SERVICES))
+			})
+			.catch((error: unknown) => console.error(error instanceof Error ? error.message : String(error)))
+			.finally(() => process.exit(code))
 	}
 	process.on('SIGINT', () => stopAll(0))
-	process.on('SIGTERM', () => stopAll(0))
+	process.on('SIGTERM', () => stopAll(0, appMode))
 	for (const { name, child } of children) {
 		child.once('exit', (code) => {
 			if (stopping) return
 			console.error(`\n${name} exited with ${code}. Stopping lite mode.`)
-			stopAll(code ?? 1)
+			stopAll(code ?? 1, appMode)
 		})
 	}
 
-	console.log(
-		'\nStarting the API, sync proxy and Caddy. Open the packaged HumanLayer app once the API logs that it is listening. Press Ctrl+C to stop.\n',
-	)
+	if (!appMode) {
+		console.log(
+			'\nStarting the API, sync proxy and Caddy. Open the packaged HumanLayer app once the API logs that it is listening. Press Ctrl+C to stop.\n',
+		)
+		return
+	}
+
+	console.log('\nStarting the API, sync proxy and Caddy. The app opens once the API answers.\n')
+	let app: ChildProcess
+	try {
+		await waitForApi(plan.api.port)
+		app = await openApp()
+	} catch (error) {
+		console.error(`\n${error instanceof Error ? error.message : String(error)}`)
+		stopAll(1, true)
+		return
+	}
+	pipeWithPrefix(app, 'app')
+	app.once('exit', async () => {
+		if (stopping) return
+		// If the app was already open, the new process hands over to it and exits at once.
+		// Keep running until that window closes too.
+		while (await appProcessRunning()) await new Promise((done) => setTimeout(done, 2_000))
+		console.log('\nThe app closed. Stopping lite mode.')
+		stopAll(0, true)
+	})
 }
 
 main().catch((error: unknown) => {
