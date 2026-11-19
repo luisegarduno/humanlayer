@@ -16,7 +16,7 @@
  * stop them with --down.
  */
 import { type ChildProcess, spawn } from 'node:child_process'
-import { chmod, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -32,6 +32,24 @@ import {
 const repoRoot = resolve(import.meta.dirname, '..')
 const args = new Set(process.argv.slice(2))
 const minimal = args.has('--minimal')
+const cloudDist = join(repoRoot, 'apps', 'riptide-cloud', 'dist')
+
+/** Build the cloud web app with the lite addresses, so its links and sign-in use the lite port. */
+async function buildCloud(plan: LitePlan): Promise<void> {
+	console.log(`\nBuilding the cloud app for ${plan.cloud?.origin}`)
+	await run('bun', ['--bun', 'run', '--cwd', 'apps/riptide-cloud', 'vite', 'build'], {
+		...process.env,
+		...plan.originEnv,
+	})
+	await writeFile(join(cloudDist, LITE_BUILD_MARKER), cloudBuildKey(plan))
+}
+
+// Records which addresses the cloud build was made for, so a build made for other addresses
+// (a plain `bun run build`, or before a port change) is rebuilt instead of served.
+const LITE_BUILD_MARKER = '.riptide-lite-build'
+function cloudBuildKey(plan: LitePlan): string {
+	return JSON.stringify(plan.routes.map((route) => route.origin))
+}
 
 function compose(...rest: string[]): string[] {
 	const project = process.env.DEVSTACK_COMPOSE_PROJECT
@@ -71,7 +89,9 @@ function printPlan(plan: LitePlan): void {
 	console.log(`\nLite mode${minimal ? ' (minimal)' : ''} opens these ports, all on 127.0.0.1:\n`)
 	for (const port of plan.ports) console.log(`  ${String(port.port).padStart(5)}  ${port.service}`)
 	console.log(`\nContainers: ${plan.composeServices.filter((service) => service !== 'minio-setup').join(', ')}`)
-	console.log(`Routes: ${plan.routes.map((route) => `${route.origin} -> ${route.backend}`).join(', ')}\n`)
+	console.log(
+		`Routes: ${plan.routes.map((route) => `${route.origin} -> ${'root' in route ? route.root : route.backend}`).join(', ')}\n`,
+	)
 }
 
 /** Prefix each line of a child's output with its name, like turbo does. */
@@ -115,7 +135,11 @@ async function packageLinux(): Promise<void> {
 	const target = join(appsDir, built[0]!)
 	await copyFile(join(releaseDir, built[0]!), target)
 	await chmod(target, 0o755)
-	console.log(`\nInstalled ${target}. Start lite mode and open the app.`)
+	console.log(`\nInstalled ${target}.`)
+
+	const plan = planLite(process.env, { cloudDist })
+	if (plan.cloud) await buildCloud(plan)
+	console.log('\nStart lite mode and open the app.')
 }
 
 async function main(): Promise<void> {
@@ -129,7 +153,7 @@ async function main(): Promise<void> {
 		return
 	}
 
-	const plan = planLite(process.env, { minimal })
+	const plan = planLite(process.env, { minimal, cloudDist })
 	const caddyDir = join(homedir(), '.humanlayer', 'riptide', 'lite', process.env.DEVSTACK_ID ?? 'default')
 	const caddyfilePath = join(caddyDir, 'Caddyfile')
 
@@ -151,6 +175,12 @@ async function main(): Promise<void> {
 	}
 
 	printPlan(plan)
+
+	if (plan.cloud) {
+		const builtFor = await readFile(join(plan.cloud.dist, LITE_BUILD_MARKER), 'utf8').catch(() => undefined)
+		// riptide:lite:package:linux rebuilds it after a code change.
+		if (builtFor !== cloudBuildKey(plan)) await buildCloud(plan)
+	}
 
 	await run('docker', compose('up', '-d', '--wait', ...plan.composeServices.filter((s) => s !== 'minio-setup')))
 	if (plan.composeServices.includes('minio-setup')) {
