@@ -1,6 +1,6 @@
 # Run HumanLayer locally
 
-Run every command from your clone of the repo (`/path/to/humanlayer` below). This assumes the one-time setup in [LITE-MODE.md](LITE-MODE.md) is done, including these lines in `.env`:
+Run every command from the root of your clone of the repo, for example `cd /path/to/humanlayer`. This assumes the one-time setup in [LITE-MODE.md](LITE-MODE.md) is done, including these lines in `.env`:
 
 ```bash
 RIPTIDE_LITE_HTTPS_PORT=47448
