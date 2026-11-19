@@ -7,17 +7,26 @@
  *   bun --bun run riptide:lite --minimal   start without Durable Streams and MinIO (no live agent output; not recommended)
  *   bun --bun run riptide:lite --print     show the plan and the Caddyfile, start nothing
  *   bun --bun run riptide:lite --down      stop the lite containers
+ *   bun --bun run riptide:lite:package:linux
+ *                                          rebuild the Linux AppImage against the lite addresses and
+ *                                          replace the copy in ~/Applications
  *
  * Ctrl+C stops the API, sync proxy and Caddy. Containers keep running so the next start is fast;
  * stop them with --down.
  */
 import { type ChildProcess, spawn } from 'node:child_process'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-import { LITE_COMPOSE_SERVICES, LiteConfigError, type LitePlan, planLite } from '../apps/devstack/src/lib/lite'
+import {
+	LITE_COMPOSE_SERVICES,
+	LiteConfigError,
+	type LitePlan,
+	planLite,
+	planLiteAppBuild,
+} from '../apps/devstack/src/lib/lite'
 
 const repoRoot = resolve(import.meta.dirname, '..')
 const args = new Set(process.argv.slice(2))
@@ -77,7 +86,36 @@ function pipeWithPrefix(child: ChildProcess, name: string): void {
 	}
 }
 
+const APPIMAGE = /^HumanLayerElectronLocal-.*-x86_64\.AppImage$/
+
+/** Rebuild the Linux AppImage against the lite addresses, then replace the copy in ~/Applications. */
+async function packageLinux(): Promise<void> {
+	const origins = planLiteAppBuild(process.env)
+	console.log('\nBuilding the AppImage with:')
+	for (const [name, value] of Object.entries(origins)) console.log(`  ${name}=${value}`)
+	const releaseDir = join(repoRoot, 'apps', 'riptide-electron', 'release')
+	await rm(releaseDir, { recursive: true, force: true })
+	await run('bun', ['--bun', 'run', 'riptide:electron:package:linux'], { ...process.env, ...origins })
+
+	const built = (await readdir(releaseDir)).filter((name) => APPIMAGE.test(name))
+	if (built.length !== 1) throw new Error(`Expected one AppImage in ${releaseDir}, found ${built.length}`)
+	const appsDir = join(homedir(), 'Applications')
+	await mkdir(appsDir, { recursive: true })
+	for (const old of (await readdir(appsDir)).filter((name) => APPIMAGE.test(name))) {
+		await rm(join(appsDir, old))
+	}
+	const target = join(appsDir, built[0]!)
+	await copyFile(join(releaseDir, built[0]!), target)
+	await chmod(target, 0o755)
+	console.log(`\nInstalled ${target}. Start lite mode and open the app.`)
+}
+
 async function main(): Promise<void> {
+	if (args.has('--package-linux')) {
+		await packageLinux()
+		return
+	}
+
 	if (args.has('--down')) {
 		await run('docker', compose('stop', ...LITE_COMPOSE_SERVICES))
 		return

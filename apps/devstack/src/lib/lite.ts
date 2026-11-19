@@ -180,3 +180,29 @@ export function planLite(env: Env, options: LiteOptions = {}): LitePlan {
 		originEnv,
 	}
 }
+
+/**
+ * The addresses to build the packaged app with, so it talks to the lite routes. They match the
+ * routes planLite serves, including RIPTIDE_LITE_HTTPS_PORT.
+ */
+export type LiteAppBuild = {
+	VITE_PUBLIC_RIPTIDE_API_ORIGIN: string
+	VITE_PUBLIC_SYNC_ORIGIN: string
+	VITE_PUBLIC_CLOUD_ORIGIN?: string
+}
+
+export function planLiteAppBuild(env: Env): LiteAppBuild {
+	const plan = planLite(env, { minimal: true })
+	const [api, sync] = plan.routes
+	if (!api || !sync) throw new LiteConfigError('Lite mode has no API or sync route')
+	const build: LiteAppBuild = {
+		VITE_PUBLIC_RIPTIDE_API_ORIGIN: api.origin,
+		VITE_PUBLIC_SYNC_ORIGIN: sync.origin,
+	}
+	if (env.VITE_PUBLIC_CLOUD_ORIGIN) {
+		const cloud = new URL(env.VITE_PUBLIC_CLOUD_ORIGIN)
+		if (env.RIPTIDE_LITE_HTTPS_PORT) cloud.port = env.RIPTIDE_LITE_HTTPS_PORT
+		build.VITE_PUBLIC_CLOUD_ORIGIN = cloud.origin
+	}
+	return build
+}
