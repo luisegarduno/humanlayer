@@ -1264,6 +1264,12 @@
 		font-weight: 500;
 		display: block;
 	}
+	.srow-actions {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		flex: none;
+	}
 	.srow .l span {
 		color: var(--fg-3);
 		font-size: 12px;
@@ -2383,6 +2389,26 @@
 	.stop-hint {
 		font-size: 12px;
 		margin-right: 6px;
+	}
+	/* Dictation: a red ring that swells with the input level while recording */
+	.iconbtn.dictation.recording {
+		color: var(--del);
+		box-shadow: 0 0 0 calc(1px + var(--level, 0) * 3px) var(--del-bg);
+		transition: box-shadow 80ms linear;
+	}
+	.iconbtn.dictation:disabled {
+		opacity: 0.6;
+	}
+	.iconbtn.dictation .spin {
+		animation: minimalist-spin 0.9s linear infinite;
+	}
+	.dictation-error {
+		font-size: 12px;
+		margin-right: 6px;
+		max-width: 280px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.env-chip,
 	.diffstat {

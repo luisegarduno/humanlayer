@@ -1,0 +1,234 @@
+import { DictationError, type DictationModel } from '@humanlayer/riptide-electron-rpc'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import * as Predicate from 'effect/Predicate'
+import { useRef, useState, useSyncExternalStore } from 'react'
+
+import { useMountEffect } from '@/hooks/useMountEffect'
+import {
+	deleteDictationModel,
+	downloadDictationModel,
+	getDictationStatus,
+	restartAudioService,
+	transcribeDictation,
+} from '@/integrations/electron/dictation'
+import { activeDictationModel } from '@/lib/dictation/active-model'
+import { openMicrophone, type PcmCapture, startPcmCapture } from '@/lib/dictation/pcm-capture'
+import { isElectron } from '@/lib/utils'
+
+const STATUS_KEY = ['dictation-status'] as const
+const MODEL_KEY = 'hl-dictation-model'
+
+// --- Which model to use (this device only) ---
+
+const modelListeners = new Set<() => void>()
+
+function readChosenModel(): string | null {
+	try {
+		return localStorage.getItem(MODEL_KEY)
+	} catch {
+		return null
+	}
+}
+
+export function chooseDictationModel(modelId: string) {
+	try {
+		localStorage.setItem(MODEL_KEY, modelId)
+	} catch {
+		// Private mode: the choice lasts until reload.
+	}
+	for (const listener of modelListeners) listener()
+}
+
+function subscribeChosenModel(listener: () => void) {
+	modelListeners.add(listener)
+	return () => modelListeners.delete(listener)
+}
+
+export function useDictationStatus() {
+	const status = useQuery({
+		queryKey: STATUS_KEY,
+		queryFn: getDictationStatus,
+		enabled: isElectron(),
+		staleTime: Number.POSITIVE_INFINITY,
+	})
+	const chosen = useSyncExternalStore(subscribeChosenModel, readChosenModel, () => null)
+	const models = status.data?.models ?? []
+	return {
+		/** False outside the desktop app and on platforms without a speech engine. */
+		supported: Boolean(status.data?.supported),
+		models,
+		active: activeDictationModel(models, chosen),
+	}
+}
+
+// --- Downloads (module scope, so progress survives leaving the settings page) ---
+
+export interface DictationDownload {
+	receivedBytes: number
+	totalBytes: number
+	error: string | null
+}
+
+let downloads: Readonly<Record<string, DictationDownload>> = {}
+const downloadControllers = new Map<string, AbortController>()
+const downloadListeners = new Set<() => void>()
+
+function setDownload(modelId: string, next: DictationDownload | null) {
+	const { [modelId]: _previous, ...rest } = downloads
+	downloads = next ? { ...rest, [modelId]: next } : rest
+	for (const listener of downloadListeners) listener()
+}
+
+function subscribeDownloads(listener: () => void) {
+	downloadListeners.add(listener)
+	return () => downloadListeners.delete(listener)
+}
+
+export function useDictationModelActions() {
+	const queryClient = useQueryClient()
+	const progress = useSyncExternalStore(
+		subscribeDownloads,
+		() => downloads,
+		() => downloads,
+	)
+	const refresh = () => queryClient.invalidateQueries({ queryKey: STATUS_KEY })
+
+	const download = async (model: DictationModel) => {
+		if (downloadControllers.has(model.id)) return
+		const controller = new AbortController()
+		downloadControllers.set(model.id, controller)
+		setDownload(model.id, { receivedBytes: 0, totalBytes: model.sizeBytes, error: null })
+		try {
+			await downloadDictationModel(
+				model.id,
+				(event) => {
+					if (Predicate.isTagged(event, 'DictationDownloadProgress'))
+						setDownload(model.id, {
+							receivedBytes: event.receivedBytes,
+							totalBytes: event.totalBytes,
+							error: null,
+						})
+				},
+				controller.signal,
+			)
+			setDownload(model.id, null)
+			chooseDictationModel(model.id)
+		} catch (error) {
+			setDownload(
+				model.id,
+				controller.signal.aborted
+					? null
+					: {
+							receivedBytes: 0,
+							totalBytes: model.sizeBytes,
+							error: dictationErrorMessage(
+								error,
+								`Could not download ${model.name}. Check your connection and try again.`,
+							),
+						},
+			)
+		} finally {
+			downloadControllers.delete(model.id)
+			await refresh()
+		}
+	}
+
+	return {
+		progress,
+		download,
+		cancel: (modelId: string) => downloadControllers.get(modelId)?.abort(),
+		remove: async (modelId: string) => {
+			await deleteDictationModel(modelId)
+			await refresh()
+		},
+	}
+}
+
+/** The host's message when it sent one; RPC failures carry it as `message`. */
+function dictationErrorMessage(error: unknown, fallback: string): string {
+	return error instanceof DictationError ? error.message : fallback
+}
+
+// --- Recording ---
+
+export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
+
+/**
+ * Records from the microphone and hands the transcript to `onText`. Press once to start and
+ * again to stop; the text arrives after the host transcribes the whole recording.
+ */
+export function useDictation({ onText }: { onText: (text: string) => void }) {
+	const { supported, active } = useDictationStatus()
+	const [phase, setPhase] = useState<DictationPhase>('idle')
+	const [level, setLevel] = useState(0)
+	const [error, setError] = useState<string | null>(null)
+	const capture = useRef<PcmCapture | null>(null)
+	const latestOnText = useRef(onText)
+	latestOnText.current = onText
+	const unmounted = useRef(false)
+	// Leaving the composer mid-recording releases the microphone.
+	useMountEffect(() => () => {
+		unmounted.current = true
+		capture.current?.cancel()
+	})
+
+	const stop = async () => {
+		const current = capture.current
+		if (!current || !active) return
+		capture.current = null
+		setPhase('transcribing')
+		try {
+			const pcm = await current.stop()
+			if (pcm.byteLength === 0) return
+			const text = await transcribeDictation({ modelId: active.id, pcm, language: navigator.language })
+			if (text.trim()) latestOnText.current(text.trim())
+		} catch (cause) {
+			setError(dictationErrorMessage(cause, 'Could not transcribe the recording. Try again.'))
+		} finally {
+			setPhase('idle')
+		}
+	}
+
+	const start = async () => {
+		if (phase !== 'idle' || !active) return
+		setError(null)
+		setPhase('starting')
+		try {
+			const stream = await openMicrophone(restartAudioService)
+			const started = await startPcmCapture(stream, {
+				onLevel: setLevel,
+				onLimit: () => void stop(),
+			})
+			if (unmounted.current) {
+				started.cancel()
+				return
+			}
+			capture.current = started
+			setPhase('recording')
+		} catch (cause) {
+			setPhase('idle')
+			setError(
+				cause instanceof DOMException && cause.name === 'NotAllowedError'
+					? 'Could not use the microphone. Allow microphone access for HumanLayer in your system settings.'
+					: 'Could not find a microphone. Check that one is connected and not in use.',
+			)
+		}
+	}
+
+	return {
+		/** True when the desktop app can dictate and a model is installed. */
+		available: supported && Boolean(active),
+		/** True when the desktop app can dictate but no model is installed yet. */
+		needsModel: supported && !active,
+		phase,
+		level,
+		error,
+		clearError: () => setError(null),
+		toggle: () => void (phase === 'recording' ? stop() : start()),
+		cancel: () => {
+			capture.current?.cancel()
+			capture.current = null
+			setPhase('idle')
+		},
+	}
+}
