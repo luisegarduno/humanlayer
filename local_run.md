@@ -11,7 +11,7 @@ RIPTIDE_LITE_APPIMAGE_DIR=/full/path/to/your/appimage/folder
 
 1. Start lite mode, and leave this terminal open: `bun --bun run riptide:lite`
 2. Wait until the `api` lines say it's listening.
-3. Open **HumanLayerElectronLocal** from your app menu.
+3. Open **HumanLayer** from your app menu.
 
 ## 2. After you change code
 

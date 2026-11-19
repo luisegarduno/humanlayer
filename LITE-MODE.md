@@ -12,7 +12,7 @@ bun --bun run riptide:lite:down        # stop the lite containers
 bun --bun run riptide:lite:package:linux  # rebuild the AppImage for lite mode and install it
 ```
 
-Then open the packaged app (for example `HumanLayerElectronLocal`). Press `Ctrl+C` to stop the API, sync proxy and Caddy. The containers keep running so the next start is fast.
+Then open the packaged app (**HumanLayer** in your app menu). Press `Ctrl+C` to stop the API, sync proxy and Caddy. The containers keep running so the next start is fast.
 
 ## What runs, and what doesn't
 
@@ -82,7 +82,7 @@ Lite mode serves the app's addresses on port 47448. Port 443 stays free for the 
    certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "HumanLayer lite Caddy" -i ~/.local/share/caddy/pki/authorities/local/root.crt
    ```
    If `certutil` says the database is missing, run `mkdir -p ~/.pki/nssdb && certutil -d sql:$HOME/.pki/nssdb -N --empty-password` first.
-10. Open **HumanLayerElectronLocal** and sign in. In Settings → Daemons → Advanced, make sure **Local daemon** is on.
+10. Open **HumanLayer** and sign in. In Settings → Daemons → Advanced, make sure **Local daemon** is on.
 11. Check what's open with `ss -ltnp`. Every HumanLayer entry should show `127.0.0.1` or `[::1]`.
 
 **Coming from the old Mac setup?** Stop the SSH tunnel, turn Local daemon back on (step 10), and remove the Mac's certificate: `certutil -d sql:$HOME/.pki/nssdb -D -n "Mac devstack Caddy" && rm -f ~/mac-caddy-root.crt`
