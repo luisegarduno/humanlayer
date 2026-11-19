@@ -53,11 +53,13 @@ Lite mode serves the app's addresses on port 47448, so there's no SSH tunnel and
    ```bash
    cd ~/Desktop/Tools/humanlayer && bun --bun run devstack sync --stack luis-quick-fixes --compose --seed
    ```
-4. Tell lite mode to serve on 47448, once:
+4. Tell lite mode to serve on 47448, and where you keep the AppImage, once. Replace the folder with yours:
    ```bash
    echo "RIPTIDE_LITE_HTTPS_PORT=47448" >> .env
+   echo "RIPTIDE_LITE_APPIMAGE_DIR=$HOME/path/to/your/appimage/folder" >> .env
    ```
-   Then rebuild the AppImage once, because the port is built into the app. This also replaces the copy in `~/Applications`:
+   Without `RIPTIDE_LITE_APPIMAGE_DIR`, the rebuild installs into `~/Applications`.
+   Then rebuild the AppImage once, because the port is built into the app. This also replaces the copy in that folder:
    ```bash
    bun --bun run riptide:lite:package:linux
    ```

@@ -12,7 +12,7 @@ Run every command from `~/Desktop/Tools/humanlayer`. This assumes the one-time s
 
 1. Close the app, and press `Ctrl+C` in the lite mode terminal.
 2. If you changed database tables in `packages/db`, generate the migration: `bun run db:migrations:generate`
-3. Rebuild the AppImage and replace the old copy: `bun --bun run riptide:lite:package:linux`
+3. Rebuild the AppImage and replace the old copy in your AppImage folder (`RIPTIDE_LITE_APPIMAGE_DIR` in `.env`): `bun --bun run riptide:lite:package:linux`
 4. Start again with list 1. Lite mode applies new migrations when it starts.
 
 If you only changed the API, sync proxy or database, skip step 3.
