@@ -2,9 +2,16 @@ import type { DictationModel } from '@humanlayer/riptide-electron-rpc'
 import { Button } from '@humanlayer/ui/components/button'
 import { KeyboardShortcut } from '@humanlayer/ui/components/keyboard-shortcut'
 import { Label } from '@humanlayer/ui/components/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@humanlayer/ui/components/select'
 import { useState } from 'react'
 
-import { chooseDictationModel, useDictationModelActions, useDictationStatus } from '@/hooks/useDictation'
+import {
+	chooseDictationMicrophone,
+	chooseDictationModel,
+	useDictationMicrophones,
+	useDictationModelActions,
+	useDictationStatus,
+} from '@/hooks/useDictation'
 import { toggleDictationShortcut } from '@/hotkeysCatalog'
 
 function formatSize(bytes: number): string {
@@ -39,7 +46,43 @@ export function WiredDictationSettings() {
 					actions={actions}
 				/>
 			))}
+			{installedCount > 0 ? <MicrophoneRow /> : null}
 		</>
+	)
+}
+
+/** Radix Select has no empty value, so the system default gets a stand-in. */
+const SYSTEM_DEFAULT = 'system-default'
+
+function MicrophoneRow() {
+	const { microphones, chosen } = useDictationMicrophones()
+	return (
+		<div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+			<div className="min-w-0 space-y-1">
+				<Label htmlFor="dictation-microphone" className="text-sm font-medium">
+					Microphone
+				</Label>
+				<p className="text-sm text-muted-foreground">The microphone dictation records from.</p>
+			</div>
+			<div className="flex items-center sm:shrink-0">
+				<Select
+					value={chosen ?? SYSTEM_DEFAULT}
+					onValueChange={(value) => chooseDictationMicrophone(value === SYSTEM_DEFAULT ? null : value)}
+				>
+					<SelectTrigger id="dictation-microphone" className="w-[240px]">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value={SYSTEM_DEFAULT}>System default</SelectItem>
+						{microphones.map((microphone) => (
+							<SelectItem key={microphone.deviceId} value={microphone.deviceId}>
+								{microphone.label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
+		</div>
 	)
 }
 

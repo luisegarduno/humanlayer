@@ -13,6 +13,8 @@ export interface ResponseEditorContentPort {
 	readonly mode: 'local' | 'shared' | 'denial' | 'fork'
 	serialize(): string
 	insert(content: Content, position?: 'end'): boolean
+	/** Whether `insert` would succeed now, for callers that write through the editor directly. */
+	canInsert(): boolean
 	beginSubmission(): ResponseEditorSubmission
 	captureInsertion(): (content: Content) => boolean
 	dispose(): void
@@ -50,14 +52,16 @@ export function createResponseEditorContentPort({
 		if (transaction.docChanged && editor.isEmpty) generation += 1
 	}
 	editor.on('transaction', invalidateEmptyDocument)
+	const writableNow = () => active && canInsert && !editor.isDestroyed && editor.isEditable
 	const insert = (content: Content, position?: 'end') => {
-		if (!active || !canInsert || editor.isDestroyed || !editor.isEditable) return false
+		if (!writableNow()) return false
 		return editor.chain().focus(position).insertContent(content).run()
 	}
 	const port: ResponseEditorContentPort = {
 		mode,
 		serialize: () => sanitizeMessageText(getTextFromContent(editor.getJSON())).trim(),
 		insert,
+		canInsert: writableNow,
 		beginSubmission: () => {
 			generation += 1
 			let accepted = false

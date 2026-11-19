@@ -18,10 +18,19 @@ function isMissingMicrophone(error: unknown): boolean {
  * Opens the microphone. On Linux, Chromium's audio service can keep a failed PulseAudio
  * connection and report no microphone; `restartAudio` restarts it, and the request runs once more.
  */
-export async function openMicrophone(restartAudio: () => Promise<boolean>): Promise<MediaStream> {
-	const constraints: MediaStreamConstraints = {
-		audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+export async function openMicrophone(
+	restartAudio: () => Promise<boolean>,
+	deviceId: string | null,
+): Promise<MediaStream> {
+	const audio: MediaTrackConstraints = {
+		channelCount: 1,
+		echoCancellation: true,
+		noiseSuppression: true,
+		autoGainControl: true,
 	}
+	// `ideal` falls back to the system default when the chosen microphone is unplugged.
+	if (deviceId) audio.deviceId = { ideal: deviceId }
+	const constraints: MediaStreamConstraints = { audio }
 	try {
 		return await navigator.mediaDevices.getUserMedia(constraints)
 	} catch (error) {
@@ -30,10 +39,17 @@ export async function openMicrophone(restartAudio: () => Promise<boolean>): Prom
 	}
 }
 
-/** Records from `stream` at 16 kHz mono until stopped, or until the length limit calls `onLimit`. */
+/**
+ * Records from `stream` at 16 kHz mono until stopped, or until the length limit calls `onLimit`.
+ * `onChunk` receives each half second of samples as it is recorded.
+ */
 export async function startPcmCapture(
 	stream: MediaStream,
-	callbacks: { readonly onLevel: (level: number) => void; readonly onLimit: () => void },
+	callbacks: {
+		readonly onLevel: (level: number) => void
+		readonly onLimit: () => void
+		readonly onChunk?: (samples: Float32Array) => void
+	},
 ): Promise<PcmCapture> {
 	const context = new AudioContext({ sampleRate: DICTATION_SAMPLE_RATE })
 	const chunks: Float32Array[] = []
@@ -60,6 +76,7 @@ export async function startPcmCapture(
 			else if (samples < DICTATION_MAX_SECONDS * DICTATION_SAMPLE_RATE) {
 				chunks.push(data)
 				samples += data.length
+				callbacks.onChunk?.(data)
 			}
 		}
 		context.createMediaStreamSource(stream).connect(node)

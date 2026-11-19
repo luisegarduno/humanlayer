@@ -12,11 +12,15 @@ import {
 	transcribeDictation,
 } from '@/integrations/electron/dictation'
 import { activeDictationModel } from '@/lib/dictation/active-model'
+import { createLiveTranscript, type LiveTranscript } from '@/lib/dictation/live-transcript'
 import { openMicrophone, type PcmCapture, startPcmCapture } from '@/lib/dictation/pcm-capture'
+import { floatsToPcm16 } from '@/lib/dictation/pcm16'
 import { isElectron } from '@/lib/utils'
 
 const STATUS_KEY = ['dictation-status'] as const
+const MICROPHONES_KEY = ['dictation-microphones'] as const
 const MODEL_KEY = 'hl-dictation-model'
+const MICROPHONE_KEY = 'hl-dictation-microphone'
 
 // --- Which model to use (this device only) ---
 
@@ -58,6 +62,68 @@ export function useDictationStatus() {
 		supported: Boolean(status.data?.supported),
 		models,
 		active: activeDictationModel(models, chosen),
+	}
+}
+
+// --- Which microphone to use (this device only; none means the system default) ---
+
+const microphoneListeners = new Set<() => void>()
+
+function readChosenMicrophone(): string | null {
+	try {
+		return localStorage.getItem(MICROPHONE_KEY)
+	} catch {
+		return null
+	}
+}
+
+export function chooseDictationMicrophone(deviceId: string | null) {
+	try {
+		if (deviceId) localStorage.setItem(MICROPHONE_KEY, deviceId)
+		else localStorage.removeItem(MICROPHONE_KEY)
+	} catch {
+		// Private mode: the choice lasts until reload.
+	}
+	for (const listener of microphoneListeners) listener()
+}
+
+function subscribeChosenMicrophone(listener: () => void) {
+	microphoneListeners.add(listener)
+	return () => microphoneListeners.delete(listener)
+}
+
+export interface DictationMicrophone {
+	deviceId: string
+	label: string
+}
+
+async function listMicrophones(): Promise<DictationMicrophone[]> {
+	const devices = await navigator.mediaDevices.enumerateDevices()
+	return (
+		devices
+			// Chromium also lists "default" and "communications" aliases of real devices.
+			.filter(
+				(device) => device.kind === 'audioinput' && !['default', 'communications'].includes(device.deviceId),
+			)
+			.map((device, index) => ({ deviceId: device.deviceId, label: device.label || `Microphone ${index + 1}` }))
+	)
+}
+
+/** The microphones on this device, refreshed when one is plugged in or removed, and the chosen one. */
+export function useDictationMicrophones() {
+	const queryClient = useQueryClient()
+	const microphones = useQuery({ queryKey: MICROPHONES_KEY, queryFn: listMicrophones, enabled: isElectron() })
+	useMountEffect(() => {
+		const refresh = () => void queryClient.invalidateQueries({ queryKey: MICROPHONES_KEY })
+		navigator.mediaDevices?.addEventListener('devicechange', refresh)
+		return () => navigator.mediaDevices?.removeEventListener('devicechange', refresh)
+	})
+	const chosen = useSyncExternalStore(subscribeChosenMicrophone, readChosenMicrophone, () => null)
+	const list = microphones.data ?? []
+	return {
+		microphones: list,
+		/** The chosen microphone while it is connected; null means the system default. */
+		chosen: list.some((microphone) => microphone.deviceId === chosen) ? chosen : null,
 	}
 }
 
@@ -159,9 +225,16 @@ export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
  */
 export function useDictation({
 	onText,
+	onDraft,
+	onEnd,
 	onError,
 }: {
+	/** Receives the finished transcript. */
 	onText: (text: string) => void
+	/** Receives the text so far, about once a second while recording, for surfaces that show it live. */
+	onDraft?: (text: string) => void
+	/** Runs when a recording ends in any way: after `onText`, after an error, or on cancel. */
+	onEnd?: () => void
 	/** Takes errors instead of `error`, for surfaces that show them as toasts. */
 	onError?: (message: string) => void
 }) {
@@ -170,8 +243,13 @@ export function useDictation({
 	const [level, setLevel] = useState(0)
 	const [error, setError] = useState<string | null>(null)
 	const capture = useRef<PcmCapture | null>(null)
+	const live = useRef<LiveTranscript | null>(null)
 	const latestOnText = useRef(onText)
 	latestOnText.current = onText
+	const latestOnDraft = useRef(onDraft)
+	latestOnDraft.current = onDraft
+	const latestOnEnd = useRef(onEnd)
+	latestOnEnd.current = onEnd
 	const latestOnError = useRef(onError)
 	latestOnError.current = onError
 	const report = (message: string) => {
@@ -183,22 +261,30 @@ export function useDictation({
 	useMountEffect(() => () => {
 		unmounted.current = true
 		capture.current?.cancel()
+		live.current?.cancel()
 	})
 
 	const stop = async () => {
 		const current = capture.current
+		const transcript = live.current
 		if (!current || !active) return
 		capture.current = null
+		live.current = null
 		setPhase('transcribing')
 		try {
+			// Stopping flushes the last samples into the live transcript before it finishes.
 			const pcm = await current.stop()
-			if (pcm.byteLength === 0) return
-			const text = await transcribeDictation({ modelId: active.id, pcm, language: navigator.language })
+			const text = transcript
+				? await transcript.finish()
+				: pcm.byteLength === 0
+					? ''
+					: await transcribeDictation({ modelId: active.id, pcm, language: navigator.language })
 			if (text.trim()) latestOnText.current(text.trim())
 		} catch (cause) {
 			report(dictationErrorMessage(cause, 'Could not transcribe the recording. Try again.'))
 		} finally {
 			setPhase('idle')
+			latestOnEnd.current?.()
 		}
 	}
 
@@ -207,16 +293,31 @@ export function useDictation({
 		setError(null)
 		setPhase('starting')
 		try {
-			const stream = await openMicrophone(restartAudioService)
+			const stream = await openMicrophone(restartAudioService, readChosenMicrophone())
+			const modelId = active.id
+			const transcript = latestOnDraft.current
+				? createLiveTranscript({
+						transcribe: (samples) =>
+							transcribeDictation({
+								modelId,
+								pcm: floatsToPcm16([samples]),
+								language: navigator.language,
+							}),
+						onDraft: (text) => latestOnDraft.current?.(text),
+					})
+				: null
 			const started = await startPcmCapture(stream, {
 				onLevel: setLevel,
 				onLimit: () => void stop(),
+				onChunk: transcript?.push,
 			})
 			if (unmounted.current) {
 				started.cancel()
+				transcript?.cancel()
 				return
 			}
 			capture.current = started
+			live.current = transcript
 			setPhase('recording')
 		} catch (cause) {
 			setPhase('idle')
@@ -237,9 +338,13 @@ export function useDictation({
 		clearError: () => setError(null),
 		toggle: () => void (phase === 'recording' ? stop() : start()),
 		cancel: () => {
+			const recording = capture.current !== null
 			capture.current?.cancel()
 			capture.current = null
+			live.current?.cancel()
+			live.current = null
 			setPhase('idle')
+			if (recording) latestOnEnd.current?.()
 		},
 	}
 }
