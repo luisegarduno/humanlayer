@@ -27,8 +27,8 @@ export type LiteComposeService = (typeof LITE_COMPOSE_SERVICES)[number]
 
 export type LiteOptions = {
 	/**
-	 * Leave out Durable Streams (live PR status and task diffs) and MinIO (file artifacts). The app
-	 * still starts, but those features do not work.
+	 * Leave out Durable Streams (live agent output, PR status and task diffs) and MinIO (uploads and
+	 * artifacts). The app still starts, but those features do not work, so this is not recommended.
 	 */
 	minimal?: boolean
 }
