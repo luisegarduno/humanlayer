@@ -26,6 +26,7 @@ import { DiscoverGitRepositories } from './rpcs/repository-discovery.js'
 import { SetSentryIdentity } from './rpcs/sentry-identity.js'
 import { SetWindowTheme } from './rpcs/set-window-theme.js'
 import { SetZoom } from './rpcs/set-zoom.js'
+import { InspectTaskWorktrees, RemoveTaskWorktree } from './rpcs/task-worktrees.js'
 import { CheckForUpdate, DownloadUpdate, QuitAndInstall, UpdateDownloadProgress } from './rpcs/updater.js'
 import {
 	EnsureWorkspaceConfigIgnored,
@@ -52,6 +53,7 @@ export * from './rpcs/repository-discovery.js'
 export * from './rpcs/set-zoom.js'
 export * from './rpcs/set-window-theme.js'
 export * from './rpcs/sentry-identity.js'
+export * from './rpcs/task-worktrees.js'
 export * from './rpcs/updater.js'
 export * from './rpcs/workspace-config.js'
 
@@ -104,4 +106,6 @@ export class DesktopRpc extends RpcGroup.make(
 	UpdateDownloadProgress,
 	QuitAndInstall,
 	DiscoverGitRepositories,
+	InspectTaskWorktrees,
+	RemoveTaskWorktree,
 ) {}
