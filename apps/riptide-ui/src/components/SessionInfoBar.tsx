@@ -25,6 +25,7 @@ import { FOCUSED_AREAS } from '@/hooks/stores/focus-areas'
 import { useFocusStore } from '@/hooks/stores/focusStore'
 import { useSessionUiStore } from '@/hooks/stores/sessionUiStore'
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
+import { toggleTerminalShortcut } from '@/hotkeysCatalog'
 import { openInEditor } from '@/integrations/desktop/editor'
 import { openExternal } from '@/lib/url-opener'
 import { isDesktop } from '@/lib/utils'
@@ -218,7 +219,8 @@ export function SessionInfoBar() {
 								<TooltipContent side="bottom">
 									{isColocated ? (
 										<p className="flex items-center gap-1">
-											Open session terminal <KeyboardShortcut>⌘+J</KeyboardShortcut>
+											Open session terminal{' '}
+											<KeyboardShortcut>{toggleTerminalShortcut}</KeyboardShortcut>
 										</p>
 									) : (
 										<p>Terminal is not available for sessions running on remote hosts</p>

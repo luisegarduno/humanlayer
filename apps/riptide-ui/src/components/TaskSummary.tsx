@@ -43,6 +43,7 @@ import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import type { OrgMember } from '@/hooks/useOrgMembers'
 import { useTaskActions } from '@/hooks/useTaskActions'
 import { useTaskSettings } from '@/hooks/useTaskSettings'
+import { toggleTerminalShortcut } from '@/hotkeysCatalog'
 import { openInEditor } from '@/integrations/desktop/editor'
 import { captureException } from '@/integrations/sentry/sentry'
 import { openExternal } from '@/lib/url-opener'
@@ -722,7 +723,9 @@ export const TaskSummaryPure = forwardRef<TaskSummaryHandle, TaskSummaryPureProp
 													<TooltipContent>
 														<span className="flex items-center gap-1.5">
 															{isTerminalOpen ? 'Close' : 'Open'} terminal{' '}
-															<KeyboardShortcut>⌘+J</KeyboardShortcut>
+															<KeyboardShortcut>
+																{toggleTerminalShortcut}
+															</KeyboardShortcut>
 														</span>
 													</TooltipContent>
 												</Tooltip>

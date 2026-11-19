@@ -329,6 +329,9 @@ export type KeybindingDisplays = {
 	readonly sendMessage: ShortcutDisplay
 }
 
+/** The terminal button hint: ⌘+J on a Mac, Ctrl+J elsewhere. */
+export const toggleTerminalShortcut = formatShortcut(hotkeysCatalog.desktopApp.shortcuts.toggleTerminal.display)
+
 /** The sidebar footer hint: ⌘B on a Mac, the Alt+B focus shortcut elsewhere. */
 export const sidebarFooterShortcut = formatShortcut(
 	shortcutPlatform === 'mac'
