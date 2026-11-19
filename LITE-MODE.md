@@ -38,22 +38,27 @@ Even for one person, the app reads all its data through Electric: Postgres chang
 
 ## Set it up on Linux, with everything on this machine
 
-This keeps the AppImage you already built, which expects `https://*.luis-quick-fixes.localhost:8443`. Lite mode serves those addresses itself on 8443, so there's no SSH tunnel, no Mac, and Caddy needs no special permission (8443 is above 1024).
+Lite mode serves the app's addresses on port 47448, so there's no SSH tunnel and no Mac. Port 443 stays free for the other projects you build, 47448 is unlikely to clash with any dev tool's default, and Caddy needs no special permission because it's above 1024.
 
 1. Install Docker (with Compose 2.24.4 or later) and Caddy 2.7 or later (from Caddy's own apt repository, see caddyserver.com/docs/install, since older distro packages lack options lite mode uses):
    ```bash
    sudo apt install docker.io docker-compose-v2 libnss3-tools && sudo usermod -aG docker "$USER"
    ```
    Log out and back in so the `docker` group applies. If the Caddy package started a system service, stop it with `sudo systemctl disable --now caddy`, since it holds port 80.
-2. Make sure the SSH tunnel isn't running. It also uses 8443.
+2. Stop the SSH tunnel if it's running. You won't need it again.
 3. In the repo, create the stack once. `--stack` keeps the name the AppImage was built for, so the addresses match. `--compose --seed` starts the containers, applies migrations and creates your local organization:
    ```bash
    cd ~/Desktop/Tools/humanlayer && bun --bun run devstack sync --stack luis-quick-fixes --compose --seed
    ```
-4. Tell lite mode to serve on 8443, once:
+4. Tell lite mode to serve on 47448, once:
    ```bash
-   echo "RIPTIDE_LITE_HTTPS_PORT=8443" >> .env
+   echo "RIPTIDE_LITE_HTTPS_PORT=47448" >> .env
    ```
+   Then rebuild the AppImage once, because the port is built into the app, and copy it into place (step 5 of **Update after a code change** in `LINUX-APPIMAGE.md`):
+   ```bash
+   cd ~/Desktop/Tools/humanlayer && rm -rf apps/riptide-electron/release && VITE_PUBLIC_RIPTIDE_API_ORIGIN=https://api.luis-quick-fixes.localhost:47448 VITE_PUBLIC_SYNC_ORIGIN=https://sync.luis-quick-fixes.localhost:47448 VITE_PUBLIC_CLOUD_ORIGIN=https://cloud.luis-quick-fixes.localhost:47448 bun --bun --env-file=.env run riptide:electron:package:linux
+   ```
+   From now on, use `:47448` instead of `:8443` whenever `LINUX-APPIMAGE.md` rebuilds the app.
 5. Start it. The first start recreates the containers so they listen on 127.0.0.1 only:
    ```bash
    bun --bun run riptide:lite
@@ -67,13 +72,15 @@ This keeps the AppImage you already built, which expects `https://*.luis-quick-f
 
 The Mac's certificate (`Mac devstack Caddy`) is no longer needed. Remove it with step 4 of **Remove it from Linux** in `LINUX-APPIMAGE.md`.
 
-`RIPTIDE_LITE_HTTPS_PORT` moves the API, sync and storage routes to that port, and passes the matching addresses to the API and sync proxy. Without it, lite mode uses the addresses in `.env` as they are, normally on 443. On Linux, 443 needs `sudo setcap cap_net_bind_service=+ep "$(command -v caddy)"` and an AppImage built without `:8443`.
+`RIPTIDE_LITE_HTTPS_PORT` moves the API, sync and storage routes to that port, and passes the matching addresses to the API and sync proxy. Without it, lite mode uses the addresses in `.env` as they are, normally on 443. To change the port later, change it in `.env` and rebuild the app with the same port in its three addresses.
 
 ## If something goes wrong
 
 | What you see | Fix |
 | --- | --- |
-| `Port 8443 is already in use` (or 443) | The SSH tunnel, or the devstack Caddy from `bun run riptide`, is running. Stop it (`pkill -f "ssh -N -L 8443"` or `pkill -f "caddy run"`), then start lite mode again |
+| `Port 47448 is already in use` | Another process holds it. Find it with `ss -ltnp 'sport = :47448'`, or pick another port in `.env` and rebuild the app |
+| WorkOS says a redirect URI or origin is invalid | In WorkOS, add the `:47448` versions of the `cloud.luis-quick-fixes.localhost` entries from `LINUX-APPIMAGE.md` |
+| The app loads nothing after the switch | It was built for `:8443`. Rebuild it with `:47448` (step 4 of the Linux setup) |
 | The app can't reach the server, or shows a certificate error | Repeat step 6 of the Linux setup, then restart the app |
 | `... is missing ... in .env` | Run `bun --bun run devstack sync` once |
 | Compose says `!override` is unknown | Update Docker Compose to 2.24.4 or later |
