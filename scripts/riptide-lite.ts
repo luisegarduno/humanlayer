@@ -87,7 +87,8 @@ function pipeWithPrefix(child: ChildProcess, name: string): void {
 	}
 }
 
-const APPIMAGE = /^HumanLayerElectronLocal-.*-x86_64\.AppImage$/
+// Builds before the rename were called HumanLayerElectronLocal-*; match both so an old copy is replaced.
+const APPIMAGE = /^HumanLayer(?:ElectronLocal)?-.*-x86_64\.AppImage$/
 
 /**
  * Rebuild the Linux AppImage against the lite addresses, then replace the copy in
