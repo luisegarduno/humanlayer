@@ -1,0 +1,113 @@
+import type { DictationModel } from '@humanlayer/riptide-electron-rpc'
+import { Button } from '@humanlayer/ui/components/button'
+import { Label } from '@humanlayer/ui/components/label'
+import { useState } from 'react'
+
+import { chooseDictationModel, useDictationModelActions, useDictationStatus } from '@/hooks/useDictation'
+
+function formatSize(bytes: number): string {
+	return bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} GB` : `${Math.round(bytes / 1_000_000)} MB`
+}
+
+/**
+ * Speech models for the composer's microphone, in the desktop app only. Each model downloads
+ * once from Hugging Face; after that, speech never leaves this device.
+ */
+export function WiredDictationSettings() {
+	const { supported, models, active } = useDictationStatus()
+	const actions = useDictationModelActions()
+	if (!supported) return null
+	const installedCount = models.filter((model) => model.installed).length
+	return (
+		<section id="dictation" className="max-w-3xl space-y-4 2xl:flex-1">
+			<h3 className="text-sm font-semibold">Dictation</h3>
+			<p className="text-sm text-muted-foreground">
+				Press the microphone in the message box to dictate. Speech is transcribed on this device, and the model
+				downloads once.
+			</p>
+			{models.map((model) => (
+				<ModelRow
+					key={model.id}
+					model={model}
+					active={active?.id === model.id}
+					canSwitch={installedCount > 1}
+					actions={actions}
+				/>
+			))}
+		</section>
+	)
+}
+
+function ModelRow({
+	model,
+	active,
+	canSwitch,
+	actions,
+}: {
+	model: DictationModel
+	active: boolean
+	canSwitch: boolean
+	actions: ReturnType<typeof useDictationModelActions>
+}) {
+	const [removing, setRemoving] = useState(false)
+	const [removeError, setRemoveError] = useState<string | null>(null)
+	const download = actions.progress[model.id]
+	const downloading = download && !download.error
+	const percent = download ? Math.floor((download.receivedBytes / Math.max(1, download.totalBytes)) * 100) : 0
+	const facts = [model.description, formatSize(model.sizeBytes)]
+	if (active) facts.push('In use')
+	const error = download?.error ?? removeError
+
+	return (
+		<div className="space-y-2">
+			<Label className="text-sm font-medium">{model.name}</Label>
+			<div className="flex items-center justify-between gap-4">
+				<p className={error ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+					{error ?? facts.join(' · ')}
+				</p>
+				<div className="flex shrink-0 items-center gap-2">
+					{downloading ? (
+						<>
+							<span className="text-xs text-muted-foreground tabular-nums" role="status">
+								Downloading {percent}%
+							</span>
+							<Button variant="outline" size="sm" onClick={() => actions.cancel(model.id)}>
+								Cancel
+							</Button>
+						</>
+					) : model.installed ? (
+						<>
+							{canSwitch && !active ? (
+								<Button variant="outline" size="sm" onClick={() => chooseDictationModel(model.id)}>
+									Use
+								</Button>
+							) : null}
+							<Button
+								variant="ghost"
+								size="sm"
+								disabled={removing}
+								onClick={async () => {
+									setRemoving(true)
+									setRemoveError(null)
+									try {
+										await actions.remove(model.id)
+									} catch {
+										setRemoveError(`Could not delete ${model.name}. Try again.`)
+									} finally {
+										setRemoving(false)
+									}
+								}}
+							>
+								{removing ? 'Deleting…' : 'Delete'}
+							</Button>
+						</>
+					) : (
+						<Button variant="outline" size="sm" onClick={() => void actions.download(model)}>
+							{download?.error ? 'Retry download' : `Download ${formatSize(model.sizeBytes)}`}
+						</Button>
+					)}
+				</div>
+			</div>
+		</div>
+	)
+}

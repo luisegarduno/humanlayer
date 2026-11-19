@@ -16,3 +16,4 @@ export {
   QueueSplitButton,
   type QueueSplitButtonProps,
 } from './queue-split-button'
+export { DictationButton, type DictationButtonProps, type DictationButtonState } from './dictation-button'

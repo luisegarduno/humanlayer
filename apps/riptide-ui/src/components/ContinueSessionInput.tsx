@@ -117,6 +117,7 @@ import { TokenUsageBadge } from './TokenUsageBadge'
 import { UsageLimitBadge } from './usage-limits/UsageLimitBadge'
 import { UsageLimitNotice } from './usage-limits/UsageLimitNotice'
 import { useUsageLimitNotice } from './usage-limits/use-usage-limit-notice'
+import { WiredDictationButton } from './WiredDictationButton'
 
 const NARROW_BREAKPOINT_PX = 1100
 const ITERATE_BUTTON_NARROW_BREAKPOINT_PX = 750
@@ -1477,6 +1478,7 @@ export function ContinueSessionInputPure({
 									archiveShortcutKeys={shortcutKeycaps(keybindingDisplays.archive)}
 								/>
 								{canUseFiles && taskId && taskSlug && <AttachFileButton onFiles={uploadFiles} />}
+								<WiredDictationButton editorRef={editorRef} disabled={!canEditPrompt} />
 								{multiplayerPromptingControl}
 							</div>
 

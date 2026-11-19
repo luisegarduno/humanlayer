@@ -1,3 +1,5 @@
+import type { RichTextEditorRef } from '@humanlayer/ui/components/rich-text-editor'
+import type { RefObject } from 'react'
 import type { Control } from 'react-hook-form'
 import { useController, useWatch } from 'react-hook-form'
 
@@ -13,9 +15,10 @@ export interface LauncherPromptWiredProps {
 	disabled?: boolean
 	onFilePaste?: (files: File[]) => void
 	onSubmit?: () => void
+	editorRef?: RefObject<RichTextEditorRef | null>
 }
 
-export function LauncherPromptWired({ control, disabled, onFilePaste, onSubmit }: LauncherPromptWiredProps) {
+export function LauncherPromptWired({ control, disabled, onFilePaste, onSubmit, editorRef }: LauncherPromptWiredProps) {
 	const { field: prompt } = useController({ control, name: 'prompt' })
 	const sendMessageKeybinding = useSettingsStore((state) => state.sendMessageKeybinding)
 	const hostId = useWatch({ control, name: 'hostId' })
@@ -38,6 +41,7 @@ export function LauncherPromptWired({ control, disabled, onFilePaste, onSubmit }
 			onSubmit={onSubmit}
 			submitShortcut={sendMessageKeybinding}
 			slashCommands={slashCommands}
+			editorRef={editorRef}
 		/>
 	)
 }
