@@ -1,5 +1,7 @@
 # Lite mode: HumanLayer for one person on one machine
 
+For the day-to-day commands, see [local_run.md](local_run.md).
+
 Lite mode runs only the services the packaged HumanLayer app needs, and binds every one of them to `127.0.0.1`, so nothing is reachable from the network.
 
 ```bash
@@ -7,6 +9,7 @@ bun --bun run riptide:lite             # start
 bun --bun run riptide:lite --minimal   # start without live agent output, PR status, task diffs and file storage (not recommended)
 bun --bun run riptide:lite --print     # show the ports and the Caddyfile, start nothing
 bun --bun run riptide:lite:down        # stop the lite containers
+bun --bun run riptide:lite:package:linux  # rebuild the AppImage for lite mode and install it
 ```
 
 Then open the packaged app (for example `HumanLayerElectronLocal`). Press `Ctrl+C` to stop the API, sync proxy and Caddy. The containers keep running so the next start is fast.
@@ -54,11 +57,11 @@ Lite mode serves the app's addresses on port 47448, so there's no SSH tunnel and
    ```bash
    echo "RIPTIDE_LITE_HTTPS_PORT=47448" >> .env
    ```
-   Then rebuild the AppImage once, because the port is built into the app, and copy it into place (step 5 of **Update after a code change** in `LINUX-APPIMAGE.md`):
+   Then rebuild the AppImage once, because the port is built into the app. This also replaces the copy in `~/Applications`:
    ```bash
-   cd ~/Desktop/Tools/humanlayer && rm -rf apps/riptide-electron/release && VITE_PUBLIC_RIPTIDE_API_ORIGIN=https://api.luis-quick-fixes.localhost:47448 VITE_PUBLIC_SYNC_ORIGIN=https://sync.luis-quick-fixes.localhost:47448 VITE_PUBLIC_CLOUD_ORIGIN=https://cloud.luis-quick-fixes.localhost:47448 bun --bun --env-file=.env run riptide:electron:package:linux
+   bun --bun run riptide:lite:package:linux
    ```
-   From now on, use `:47448` instead of `:8443` whenever `LINUX-APPIMAGE.md` rebuilds the app.
+   Use this command for every rebuild from now on, in place of the one in `LINUX-APPIMAGE.md`. It reads the port from `.env`.
 5. Start it. The first start recreates the containers so they listen on 127.0.0.1 only:
    ```bash
    bun --bun run riptide:lite
@@ -80,7 +83,7 @@ The Mac's certificate (`Mac devstack Caddy`) is no longer needed. Remove it with
 | --- | --- |
 | `Port 47448 is already in use` | Another process holds it. Find it with `ss -ltnp 'sport = :47448'`, or pick another port in `.env` and rebuild the app |
 | WorkOS says a redirect URI or origin is invalid | In WorkOS, add the `:47448` versions of the `cloud.luis-quick-fixes.localhost` entries from `LINUX-APPIMAGE.md` |
-| The app loads nothing after the switch | It was built for `:8443`. Rebuild it with `:47448` (step 4 of the Linux setup) |
+| The app loads nothing after the switch | It was built for `:8443`. Rebuild it with `bun --bun run riptide:lite:package:linux` |
 | The app can't reach the server, or shows a certificate error | Repeat step 6 of the Linux setup, then restart the app |
 | `... is missing ... in .env` | Run `bun --bun run devstack sync` once |
 | Compose says `!override` is unknown | Update Docker Compose to 2.24.4 or later |
