@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { LiteConfigError, planLite } from '../lib/lite'
+import { LiteConfigError, planLite, planLiteAppBuild } from '../lib/lite'
 
 const env = {
 	RIPTIDE_API_PORT: '41002',
@@ -94,6 +94,20 @@ describe('planLite', () => {
 			S3_ARTIFACTS_ENDPOINT: 'https://s3.test.localhost:8443',
 		})
 		expect(planLite(env).originEnv).toEqual({})
+	})
+
+	it('builds the app against the lite port', () => {
+		expect(
+			planLiteAppBuild({
+				...env,
+				VITE_PUBLIC_CLOUD_ORIGIN: 'https://cloud.test.localhost',
+				RIPTIDE_LITE_HTTPS_PORT: '47448',
+			}),
+		).toEqual({
+			VITE_PUBLIC_RIPTIDE_API_ORIGIN: 'https://api.test.localhost:47448',
+			VITE_PUBLIC_SYNC_ORIGIN: 'https://sync.test.localhost:47448',
+			VITE_PUBLIC_CLOUD_ORIGIN: 'https://cloud.test.localhost:47448',
+		})
 	})
 
 	it('explains how to fix a missing devstack value', () => {
