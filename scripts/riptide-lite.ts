@@ -9,7 +9,8 @@
  *   bun --bun run riptide:lite --down      stop the lite containers
  *   bun --bun run riptide:lite:package:linux
  *                                          rebuild the Linux AppImage against the lite addresses and
- *                                          replace the copy in ~/Applications
+ *                                          replace the copy in RIPTIDE_LITE_APPIMAGE_DIR
+ *                                          (default ~/Applications)
  *
  * Ctrl+C stops the API, sync proxy and Caddy. Containers keep running so the next start is fast;
  * stop them with --down.
@@ -88,7 +89,10 @@ function pipeWithPrefix(child: ChildProcess, name: string): void {
 
 const APPIMAGE = /^HumanLayerElectronLocal-.*-x86_64\.AppImage$/
 
-/** Rebuild the Linux AppImage against the lite addresses, then replace the copy in ~/Applications. */
+/**
+ * Rebuild the Linux AppImage against the lite addresses, then replace the copy in
+ * RIPTIDE_LITE_APPIMAGE_DIR (default ~/Applications).
+ */
 async function packageLinux(): Promise<void> {
 	const origins = planLiteAppBuild(process.env)
 	console.log('\nBuilding the AppImage with:')
@@ -99,7 +103,10 @@ async function packageLinux(): Promise<void> {
 
 	const built = (await readdir(releaseDir)).filter((name) => APPIMAGE.test(name))
 	if (built.length !== 1) throw new Error(`Expected one AppImage in ${releaseDir}, found ${built.length}`)
-	const appsDir = join(homedir(), 'Applications')
+	const configuredDir = process.env.RIPTIDE_LITE_APPIMAGE_DIR
+	const appsDir = configuredDir
+		? resolve(configuredDir.replace(/^~(?=$|\/)/, homedir()))
+		: join(homedir(), 'Applications')
 	await mkdir(appsDir, { recursive: true })
 	for (const old of (await readdir(appsDir)).filter((name) => APPIMAGE.test(name))) {
 		await rm(join(appsDir, old))
