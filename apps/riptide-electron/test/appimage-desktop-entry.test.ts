@@ -129,8 +129,42 @@ describe('installAppImageDesktopEntry', () => {
 		await rm(root, { recursive: true, force: true })
 	})
 
+	it('rebuilds the icon cache after copying the icons', async () => {
+		const rebuilt: string[] = []
+		await installAppImageDesktopEntry(target, noRefresh, async (hicolorDir) => {
+			rebuilt.push(hicolorDir)
+		})
+		expect(rebuilt).toEqual([join(root, 'data', 'icons', 'hicolor')])
+	})
+
+	it('rebuilds an icon cache older than the icons even when the entry is unchanged', async () => {
+		await installAppImageDesktopEntry(target, noRefresh, noRefresh)
+		const hicolor = join(root, 'data', 'icons', 'hicolor')
+		await writeFile(join(hicolor, 'icon-theme.cache'), 'cache')
+		await utimes(join(hicolor, 'icon-theme.cache'), 0, 0)
+
+		const rebuilt: string[] = []
+		const result = await installAppImageDesktopEntry(target, noRefresh, async (hicolorDir) => {
+			rebuilt.push(hicolorDir)
+		})
+		expect(result).toBe('unchanged')
+		expect(rebuilt).toEqual([hicolor])
+	})
+
+	it('leaves a current icon cache alone when the entry is unchanged', async () => {
+		await installAppImageDesktopEntry(target, noRefresh, noRefresh)
+		const hicolor = join(root, 'data', 'icons', 'hicolor')
+		await writeFile(join(hicolor, 'icon-theme.cache'), 'cache')
+
+		const rebuilt: string[] = []
+		await installAppImageDesktopEntry(target, noRefresh, async (hicolorDir) => {
+			rebuilt.push(hicolorDir)
+		})
+		expect(rebuilt).toEqual([])
+	})
+
 	it('writes the rendered entry and leaves no temporary file', async () => {
-		expect(await installAppImageDesktopEntry(target, noRefresh)).toBe('written')
+		expect(await installAppImageDesktopEntry(target, noRefresh, noRefresh)).toBe('written')
 		expect(await installedEntry()).toBe(appImageDesktopEntry(embeddedEntry, appImagePath))
 		expect(await readdir(join(root, 'data', 'applications'))).toEqual([desktopName])
 	})
@@ -145,7 +179,7 @@ describe('installAppImageDesktopEntry', () => {
 	})
 
 	it('copies the hicolor icons when it writes the entry', async () => {
-		await installAppImageDesktopEntry(target, noRefresh)
+		await installAppImageDesktopEntry(target, noRefresh, noRefresh)
 		expect(
 			await readFile(
 				join(root, 'data', 'icons', 'hicolor', '512x512', 'apps', 'HumanLayerElectronLocal.png'),
@@ -155,7 +189,7 @@ describe('installAppImageDesktopEntry', () => {
 	})
 
 	it('writes nothing, refreshes nothing, and copies nothing when the entry is unchanged', async () => {
-		await installAppImageDesktopEntry(target, noRefresh)
+		await installAppImageDesktopEntry(target, noRefresh, noRefresh)
 		const entryPath = join(root, 'data', 'applications', desktopName)
 		await utimes(entryPath, 0, 0)
 		await rm(join(root, 'data', 'icons'), { recursive: true })
@@ -172,7 +206,7 @@ describe('installAppImageDesktopEntry', () => {
 	})
 
 	it('rewrites the entry after the AppImage moves', async () => {
-		await installAppImageDesktopEntry(target, noRefresh)
+		await installAppImageDesktopEntry(target, noRefresh, noRefresh)
 		expect(
 			await installAppImageDesktopEntry(
 				{ ...target, appImagePath: '/home/user/Downloads/HL.AppImage' },
@@ -183,9 +217,9 @@ describe('installAppImageDesktopEntry', () => {
 	})
 
 	it('rewrites the entry after a version change', async () => {
-		await installAppImageDesktopEntry(target, noRefresh)
+		await installAppImageDesktopEntry(target, noRefresh, noRefresh)
 		await writeFile(join(target.appDir, desktopName), embeddedEntry.replace('0.1.12', '0.1.13'))
-		expect(await installAppImageDesktopEntry(target, noRefresh)).toBe('written')
+		expect(await installAppImageDesktopEntry(target, noRefresh, noRefresh)).toBe('written')
 		expect(await installedEntry()).toContain('\nX-AppImage-Version=0.1.13\n')
 	})
 
@@ -197,7 +231,7 @@ describe('installAppImageDesktopEntry', () => {
 
 	it('rejects when the AppImage has no embedded entry', async () => {
 		await rm(join(target.appDir, desktopName))
-		await expect(installAppImageDesktopEntry(target, noRefresh)).rejects.toThrow()
+		await expect(installAppImageDesktopEntry(target, noRefresh, noRefresh)).rejects.toThrow()
 	})
 })
 

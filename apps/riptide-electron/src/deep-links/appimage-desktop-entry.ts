@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { cp, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
 import * as Effect from 'effect/Effect'
@@ -88,19 +88,55 @@ export function runUpdateDesktopDatabase(applicationsDir: string, command = 'upd
 	})
 }
 
+/**
+ * Rebuilds the user's hicolor icon-theme.cache. GTK trusts that cache over the folder, so an icon
+ * copied in after the cache was built does not show in the app menu, dock or Alt+Tab until the
+ * cache is rebuilt. A missing tool is fine: without it there is usually no cache either.
+ */
+export function runUpdateIconCache(hicolorDir: string, command = 'gtk-update-icon-cache'): Promise<void> {
+	return new Promise((resolve, reject) => {
+		execFile(command, ['--force', '--ignore-theme-index', hicolorDir], { timeout: 10_000 }, (error) => {
+			if (error === null || error.code === 'ENOENT') resolve()
+			else reject(error)
+		})
+	})
+}
+
+async function modifiedAt(path: string): Promise<number | undefined> {
+	return stat(path).then(
+		(stats) => stats.mtimeMs,
+		() => undefined,
+	)
+}
+
+/** True when an icon-theme.cache exists but is older than the app's own icon, so GTK cannot see it. */
+export async function iconCacheIsStale(hicolorDir: string, iconName: string): Promise<boolean> {
+	const cache = await modifiedAt(join(hicolorDir, 'icon-theme.cache'))
+	if (cache === undefined) return false
+	const icon = await modifiedAt(join(hicolorDir, '512x512', 'apps', `${iconName}.png`))
+	return icon !== undefined && icon > cache
+}
+
 export type AppImageDesktopEntryInstallResult = 'written' | 'unchanged'
 
 export async function installAppImageDesktopEntry(
 	target: AppImageIntegrationTarget,
 	updateDesktopDatabase: (applicationsDir: string) => Promise<void> = runUpdateDesktopDatabase,
+	updateIconCache: (hicolorDir: string) => Promise<void> = runUpdateIconCache,
 ): Promise<AppImageDesktopEntryInstallResult> {
+	const hicolorDir = join(target.dataHome, 'icons', 'hicolor')
+	const iconName = target.desktopName.replace(/\.desktop$/, '')
 	const embeddedEntry = await readFile(join(target.appDir, target.desktopName), 'utf8')
 	const rendered = appImageDesktopEntry(embeddedEntry, target.appImagePath)
 	const applicationsDir = join(target.dataHome, 'applications')
 	const entryPath = join(applicationsDir, target.desktopName)
 	// Any read failure counts as "no entry"; the write below then reports the real problem.
 	const installed = await readFile(entryPath, 'utf8').catch(() => undefined)
-	if (installed === rendered) return 'unchanged'
+	if (installed === rendered) {
+		// Installs from before the cache refresh existed left a cache that hides the icon.
+		if (await iconCacheIsStale(hicolorDir, iconName)) await updateIconCache(hicolorDir)
+		return 'unchanged'
+	}
 	await mkdir(applicationsDir, { recursive: true })
 	// Write then rename, so there is never a half-written entry. A leftover .tmp is overwritten next time.
 	await writeFile(`${entryPath}.tmp`, rendered, { mode: 0o644 })
@@ -111,6 +147,7 @@ export async function installAppImageDesktopEntry(
 		recursive: true,
 		force: true,
 	})
+	await updateIconCache(hicolorDir)
 	return 'written'
 }
 
