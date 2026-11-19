@@ -19,6 +19,8 @@ import {
 	writePty,
 } from '@/integrations/desktop/pty'
 
+import { isTerminalToggleKey } from './terminalToggleKey'
+
 /** Trailing debounce for container-driven fit/resize so a TUI repaints once, at the final size. */
 const RESIZE_DEBOUNCE_MS = 100
 
@@ -262,6 +264,8 @@ export function useTerminalSession({
 		terminal.loadAddon(fitAddon)
 		terminal.loadAddon(serializeAddon)
 
+		// Let Ctrl+J bubble to the toggle-terminal hotkey instead of reaching the shell.
+		terminal.attachCustomKeyEventHandler((event) => !isTerminalToggleKey(event))
 		terminal.onData(handleData)
 		terminal.open(container)
 

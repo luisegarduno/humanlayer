@@ -32,6 +32,7 @@ vi.mock('@xterm/xterm', () => ({
 			terminals.push(this)
 		}
 		loadAddon() {}
+		attachCustomKeyEventHandler() {}
 		onData() {}
 		open() {}
 		focus() {}
