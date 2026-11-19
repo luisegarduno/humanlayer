@@ -47,7 +47,7 @@ Even for one person, the app reads all its data through Electric: Postgres chang
 
 ## Set it up on Linux, with everything on this machine
 
-Lite mode serves the app's addresses on port 47448. Port 443 stays free for the other projects you build, 47448 is unlikely to clash with any dev tool's default, and Caddy needs no special permission because it's above 1024. The repo is `~/Desktop/Tools/humanlayer`, and its `.env` holds your WorkOS and other keys.
+Lite mode serves the app's addresses on port 47448. Port 443 stays free for the other projects you build, 47448 is unlikely to clash with any dev tool's default, and Caddy needs no special permission because it's above 1024. The commands below use `/path/to/humanlayer` for your clone of the repo. Its `.env` holds your WorkOS and other keys.
 
 **In WorkOS, once.** Use the environment that matches the client ID in `.env`.
 
@@ -67,7 +67,7 @@ Lite mode serves the app's addresses on port 47448. Port 443 stays free for the 
    ```
 5. Create the stack once. `--stack` fixes the name used in the app's addresses. `--compose --seed` starts the containers, applies migrations and creates your local organization:
    ```bash
-   cd ~/Desktop/Tools/humanlayer && bun install && bun --bun run devstack sync --stack main --compose --seed
+   cd /path/to/humanlayer && bun install && bun --bun run devstack sync --stack main --compose --seed
    ```
 6. Tell lite mode which port to serve on and where you keep the AppImage. Replace the folder with yours:
    ```bash
