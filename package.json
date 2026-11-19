@@ -75,6 +75,8 @@
     "riptide:native": "bun --bun run build --filter @humanlayer/riptide-daemon && cp apps/riptide-daemon/dist/daemon apps/riptide-native/bin/riptided && bun run --parallel caddy riptide:native:dev",
     "riptide:native:dev": "bun --bun turbo run dev --filter @humanlayer/riptide-ui --filter @humanlayer/riptide-cloud --filter @humanlayer/riptide-native --filter @humanlayer/riptide-electron --filter @humanlayer/riptide-api --filter @humanlayer/riptide-electric-proxy --filter @humanlayer/riptide-daemon --env-mode=loose",
     "riptide:electron": "bun run --parallel caddy riptide:electron:dev",
+    "riptide:lite": "bun scripts/riptide-lite.ts",
+    "riptide:lite:down": "bun scripts/riptide-lite.ts --down",
     "riptide:electron:dev": "bun --bun turbo run dev --filter @humanlayer/riptide-ui --filter @humanlayer/riptide-cloud --filter @humanlayer/riptide-electron --filter @humanlayer/riptide-api --filter @humanlayer/riptide-electric-proxy --filter @humanlayer/riptide-daemon --env-mode=loose",
     "riptide:electron:package": "bun --bun run --cwd=apps/riptide-electron package:local",
     "riptide:electron:package:linux": "bun --bun run --cwd=apps/riptide-electron package:local:linux",
