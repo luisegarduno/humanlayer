@@ -7,6 +7,8 @@ import { type EditorType, useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useBrowserAuth } from '@/hooks/use-browser-auth'
 import { useToggleMinimalistLayout } from '@/hooks/use-minimalist-layout'
 import { EDITOR_OPTIONS } from '@/lib/preferences'
+import { isElectron } from '@/lib/utils'
+import { DictationSettings } from '@/minimalist/components/DictationSettings'
 import { Segmented, SettingRow, SettingsGroup, Toggle } from '@/minimalist/components/SettingsControls'
 import { useBatchQueueDelivery } from '@/minimalist/lib/batch-queue'
 import { useTaskTree } from '@/minimalist/lib/data'
@@ -79,6 +81,7 @@ export function GeneralSettingsPage() {
 					<Toggle id="batch-queue" label="Batch mode" checked={batch} onChange={setBatch} />
 				</SettingRow>
 			</SettingsGroup>
+			{isElectron() ? <DictationSettings /> : null}
 			<SettingsGroup title="Notifications">
 				<SettingRow
 					label="Sound"

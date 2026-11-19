@@ -4,7 +4,9 @@ import { type ReactNode, type RefObject, useRef, useState } from 'react'
 
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useViewportFileDrop } from '@/hooks/useViewportFileDrop'
+import { isElectron } from '@/lib/utils'
 import { AddButton, AttachmentChips, ContextMeter } from '@/minimalist/components/ComposerControls'
+import { DictationButton } from '@/minimalist/components/DictationButton'
 import { ModelPicker, PermissionPicker } from '@/minimalist/components/ModelPicker'
 import { SuggestionList, useSuggestions } from '@/minimalist/components/Suggestions'
 import type { SlashCommand } from '@/minimalist/lib/data'
@@ -195,6 +197,10 @@ export function Composer({
 							Press Esc again to stop
 						</span>
 					) : null}
+					{/* Dictation runs on the desktop host; the shared prompt has no plain text box to fill. */}
+					{promptInput || !isElectron() ? null : (
+						<DictationButton value={value} onChange={onChange} textarea={textarea} disabled={disabled} />
+					)}
 					<ModelPicker
 						settings={settings}
 						onSettingsChange={onSettingsChange}
