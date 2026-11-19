@@ -8,6 +8,8 @@ import * as Sentry from '@sentry/node'
 import { appRuntime } from './effects/app-runtime'
 
 const PORT = Number(process.env.RIPTIDE_API_PORT ?? process.env.PORT) || 8700
+// Unset keeps the default of every interface. Lite mode sets 127.0.0.1 so the API is reachable only from this machine.
+const HOSTNAME = process.env.RIPTIDE_API_HOSTNAME || undefined
 
 async function main(): Promise<void> {
 	try {
@@ -19,7 +21,7 @@ async function main(): Promise<void> {
 	}
 
 	const { app } = await import('./app')
-	const server = serve({ fetch: app.fetch, port: PORT })
+	const server = serve({ fetch: app.fetch, port: PORT, hostname: HOSTNAME })
 	if (!(server instanceof Server)) {
 		await appRuntime.dispose()
 		throw new Error(`Expected http.Server but got ${server.constructor.name}`)

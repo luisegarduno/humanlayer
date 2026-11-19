@@ -23,6 +23,8 @@ const PORT = resolveElectricProxyPort({
 	RIPTIDE_ELECTRIC_PROXY_PORT: process.env.RIPTIDE_ELECTRIC_PROXY_PORT,
 	PORT: process.env.PORT,
 })
+// Unset keeps the default of every interface. Lite mode sets 127.0.0.1 so the proxy is reachable only from this machine.
+const HOSTNAME = process.env.RIPTIDE_ELECTRIC_PROXY_HOSTNAME || undefined
 
 logger.info(`Loaded ELECTRIC_SHAPE_URL: ${ELECTRIC_SHAPE_URL}`)
 logger.info(`Loaded DURABLE_STREAMS_ORIGIN: ${DURABLE_STREAMS_ORIGIN}`)
@@ -53,7 +55,7 @@ const app = createApp({
 	db,
 })
 
-const server = serve({ fetch: app.fetch, port: PORT })
+const server = serve({ fetch: app.fetch, port: PORT, hostname: HOSTNAME })
 if (!(server instanceof Server)) {
 	throw new Error(`Expected http.Server but got ${server.constructor.name}`)
 }
