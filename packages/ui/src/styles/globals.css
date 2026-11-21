@@ -713,6 +713,14 @@
 		@apply border-border outline-ring/50;
 	}
 
+	/* Always a thin bar caret, even if an engine enters overtype mode, where the
+	   default caret becomes a block over the next character. */
+	input,
+	textarea,
+	[contenteditable] {
+		caret-shape: bar;
+	}
+
 	body {
 		@apply bg-background text-foreground;
 		font-family: "IBM Plex Mono", "Consolas", "Monaco", "Courier New", monospace;
