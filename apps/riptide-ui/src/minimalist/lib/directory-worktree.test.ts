@@ -41,6 +41,29 @@ describe('directoryWorktree', () => {
 		expect(planned.defaultWorkingDirectory).toContain('fix-login-0001')
 	})
 
+	it('starts from the checked-out branch even when workspace.json sets no sourceRef', () => {
+		const develop = { ...repository, defaultBranch: 'develop', sourceRef: 'develop' }
+		const config = JSON.stringify({ repos: [{ localPath: '.' }] })
+		for (const repoContent of [null, config]) {
+			const readState = resolveWorkspaceReadState({
+				directory: '/code/app',
+				repoContent,
+				localContent: null,
+				selectedRepository: develop as never,
+			})
+			const result = directoryWorktree('/code/app', { readState, isInsideGitRepository: true })
+			if (result.kind !== 'available') throw new Error('expected a worktree')
+			expect(result.plan('t-1').workspaceSpec.repos[0]?.sourceRef).toBe('develop')
+		}
+	})
+
+	it('starts from HEAD, never origin/main, when nothing names a source', () => {
+		const config = JSON.stringify({ repos: [{ localPath: '.', primary: true }, { localPath: '../lib' }] })
+		const result = directoryWorktree('/code/app', snapshot({ repoContent: config }))
+		if (result.kind !== 'available') throw new Error('expected a worktree')
+		expect(result.plan('t-1').workspaceSpec.repos.map((repo) => repo.sourceRef)).toEqual(['HEAD', 'HEAD'])
+	})
+
 	it('sets up every repository workspace.json lists', () => {
 		const config = JSON.stringify({ repos: [{ localPath: '.', primary: true }, { localPath: '../lib' }] })
 		const result = directoryWorktree('/code/app', snapshot({ repoContent: config }))

@@ -90,12 +90,8 @@ export function resolveWorkspaceReadState({
 			selectedRepository.remotes.find((remote) => remote.name === 'origin') ??
 			selectedRepository.remotes[0])
 		: undefined
-	const discoveredSourceRef = selectedRepository
-		? (selectedRepository.sourceRef ??
-			(selectedRemote
-				? `${selectedRemote.name}/${selectedRepository.defaultBranch}`
-				: selectedRepository.defaultBranch))
-		: undefined
+	// Worktrees start from what is checked out in the directory, never from the remote's default.
+	const discoveredSourceRef = selectedRepository ? (selectedRepository.sourceRef ?? 'HEAD') : undefined
 	const discoveredConfig =
 		selectedRepository && discoveredSourceRef
 			? {
@@ -114,6 +110,7 @@ export function resolveWorkspaceReadState({
 	const config = computeEffectiveConfigFromParsed(
 		repo.ok ? repo.data : discoveredConfig,
 		local.ok ? local.data : null,
+		discoveredSourceRef,
 	)
 	return {
 		status: 'ready',

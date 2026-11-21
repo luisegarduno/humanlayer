@@ -102,7 +102,7 @@ describe('computeEffectiveConfig — defaults', () => {
 		expect(effective.pathTemplate).toBe(WORKSPACE_CONFIG_DEFAULTS.pathTemplate)
 		expect(effective.branchTemplate).toBe(WORKSPACE_CONFIG_DEFAULTS.branchTemplate)
 		expect(effective.sourceRef).toBe(WORKSPACE_CONFIG_DEFAULTS.sourceRef)
-		expect(effective.sourceRef).toBe('origin/main')
+		expect(effective.sourceRef).toBe('HEAD')
 		expect(effective.setupCommand).toBe(WORKSPACE_CONFIG_DEFAULTS.setupCommand)
 		expect(effective.copyGlobs).toEqual([...WORKSPACE_CONFIG_DEFAULTS.copyGlobs])
 		expect(effective.copyGlobs).not.toContain('packages/db/.env')
@@ -440,7 +440,7 @@ describe('generateRepoConfigPreview', () => {
 	test('includes default repos when no existing config', () => {
 		const preview = generateRepoConfigPreview({}, null)
 		const parsed = JSON.parse(preview)
-		expect(parsed.sourceRef).toBe('origin/main')
+		expect(parsed.sourceRef).toBe('HEAD')
 		expect(parsed.repos).toEqual([{ localPath: '.', description: 'Selected repository', primary: true }])
 	})
 
