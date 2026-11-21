@@ -135,6 +135,9 @@ export interface DraftLauncherFormProps {
   onUpdateTaskDirChange?: (checked: boolean) => void
   /** Label for the "update task dir" checkbox. Defaults to owner wording. */
   updateTaskDirCheckboxLabel?: string
+
+  /** Extra controls at the end of the left action group, such as the app's dictation button. */
+  children?: React.ReactNode
 }
 
 export const DraftLauncherForm: FC<DraftLauncherFormProps> = ({
@@ -192,6 +195,7 @@ export const DraftLauncherForm: FC<DraftLauncherFormProps> = ({
   updateTaskDir = false,
   onUpdateTaskDirChange,
   updateTaskDirCheckboxLabel = "Update task's default working directory",
+  children,
   onFilePaste,
   onFileDrop,
   pendingUploadCount = 0,
@@ -372,6 +376,7 @@ export const DraftLauncherForm: FC<DraftLauncherFormProps> = ({
                   codingAgent={codingAgent}
                 />
                 <AttachFileButton onFiles={onFileDrop!} disabled={!onFileDrop} />
+                {children}
               </div>
 
               <div className="flex items-center gap-2">
