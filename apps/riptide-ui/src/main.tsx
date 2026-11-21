@@ -26,6 +26,7 @@ import { initializeSentry } from '@/integrations/sentry/sentry'
 import { installFileDropNavigationGuard } from '@/lib/file-drop-navigation-guard'
 import { createHorizontalTabHistory } from '@/lib/horizontal-tab-history'
 import { logger } from '@/lib/logger'
+import { installOvertypeGuard } from '@/lib/overtype-guard'
 import { migrateArtifactViewMode } from '@/lib/preferences'
 import { shouldRetryQuery } from '@/lib/query-retry'
 import { isDesktop } from '@/lib/utils'
@@ -52,6 +53,8 @@ migrateArtifactViewMode()
 initializeElectronClientRuntime()
 // Stop a file dropped outside a drop zone from replacing the app with the file.
 installFileDropNavigationGuard()
+// Keep the Insert key from turning the caret into a block that types over text.
+installOvertypeGuard()
 // Lets the drop zones upload a file that its engine reports only as a path.
 registerDroppedFilePathReader(readDroppedPathsAsFiles)
 
