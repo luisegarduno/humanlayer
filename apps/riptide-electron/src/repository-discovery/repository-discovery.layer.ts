@@ -22,25 +22,15 @@ const gitOutput = Effect.fn('repository_discovery.git_output')(function* (input:
 	)
 })
 
+/**
+ * Where a worktree for this repository starts: the branch checked out in the directory, or `HEAD`
+ * when it is detached. The remote's default branch (`origin/HEAD`) is reported as `defaultBranch`
+ * only; it is often stale and never what the person has on disk.
+ */
 const resolveDefaultSource = Effect.fn('repository_discovery.resolve_default_source')(function* (input: {
 	readonly directory: string
 	readonly defaultRemote: string | undefined
 }) {
-	if (input.defaultRemote) {
-		const symbolic = yield* gitOutput({
-			directory: input.directory,
-			arguments: ['symbolic-ref', '--short', `refs/remotes/${input.defaultRemote}/HEAD`],
-		}).pipe(Effect.catch(() => Effect.succeed<string | undefined>(undefined)))
-		if (symbolic) {
-			const sourceRef = symbolic.trim()
-			const remotePrefix = `${input.defaultRemote}/`
-			return {
-				defaultBranch: sourceRef.startsWith(remotePrefix) ? sourceRef.slice(remotePrefix.length) : sourceRef,
-				sourceRef,
-			}
-		}
-	}
-
 	const currentBranch = yield* gitOutput({
 		directory: input.directory,
 		arguments: ['branch', '--show-current'],
@@ -48,7 +38,23 @@ const resolveDefaultSource = Effect.fn('repository_discovery.resolve_default_sou
 		Effect.map((branch) => branch.trim()),
 		Effect.catch(() => Effect.succeed('')),
 	)
-	return { defaultBranch: currentBranch || 'main', sourceRef: currentBranch || 'HEAD' }
+	const remoteDefault = input.defaultRemote
+		? yield* gitOutput({
+				directory: input.directory,
+				arguments: ['symbolic-ref', '--short', `refs/remotes/${input.defaultRemote}/HEAD`],
+			}).pipe(
+				Effect.map((symbolic) => {
+					const ref = symbolic.trim()
+					const remotePrefix = `${input.defaultRemote}/`
+					return ref.startsWith(remotePrefix) ? ref.slice(remotePrefix.length) : ref
+				}),
+				Effect.catch(() => Effect.succeed('')),
+			)
+		: ''
+	return {
+		defaultBranch: currentBranch || remoteDefault || 'main',
+		sourceRef: currentBranch || 'HEAD',
+	}
 })
 
 const inspectRepository = Effect.fn('repository_discovery.inspect_repository')(function* (input: {

@@ -53,7 +53,8 @@ export const WORKSPACE_CONFIG_DEFAULTS = {
 	setupBlocksFirstSession: false,
 	pathTemplate: '~/.humanlayer/workspaces/{{ TASKSLUG }}/{{ REPOBASENAME }}',
 	branchTemplate: '{{ TASKSLUG }}',
-	sourceRef: 'origin/main',
+	/** The commit checked out in each repository, never a remote's default branch. */
+	sourceRef: 'HEAD',
 	setupCommand: '',
 	copyGlobs: [
 		'.env',
@@ -240,9 +241,14 @@ export function computeEffectiveConfig(
 	return computeEffectiveConfigFromParsed(repoConfig, localConfig)
 }
 
+/**
+ * `fallbackSourceRef` is where worktrees start when neither file sets a `sourceRef`, such as the
+ * branch checked out in the selected repository.
+ */
 export function computeEffectiveConfigFromParsed(
 	repoConfig: WorkspaceConfigFile | null | undefined,
 	localConfig: WorkspaceLocalConfigFile | null | undefined,
+	fallbackSourceRef: string = WORKSPACE_CONFIG_DEFAULTS.sourceRef,
 ): EffectiveWorkspaceConfig {
 	const isMissingConfig = repoConfig === null && localConfig === null
 
@@ -271,7 +277,7 @@ export function computeEffectiveConfigFromParsed(
 	const branchTemplate =
 		localConfig?.branchTemplate ?? repoConfig?.branchTemplate ?? WORKSPACE_CONFIG_DEFAULTS.branchTemplate
 
-	const sourceRef = localConfig?.sourceRef ?? repoConfig?.sourceRef ?? WORKSPACE_CONFIG_DEFAULTS.sourceRef
+	const sourceRef = localConfig?.sourceRef ?? repoConfig?.sourceRef ?? fallbackSourceRef
 	const branchRemote = localConfig?.branchRemote ?? repoConfig?.branchRemote
 
 	const setupCommand = localConfig?.setupCommand ?? repoConfig?.setupCommand ?? WORKSPACE_CONFIG_DEFAULTS.setupCommand

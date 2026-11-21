@@ -64,31 +64,33 @@ fn inspect_git_repository(directory: &std::path::Path) -> Option<DiscoveredGitRe
         .find(|remote| remote.name == "origin")
         .or_else(|| remotes.first())
         .map(|remote| remote.name.clone());
-    let remote_head = default_remote
-        .as_ref()
-        .map(|remote| format!("refs/remotes/{remote}/HEAD"));
-    let remote_source_ref = remote_head
-        .as_ref()
-        .and_then(|remote_head| git_output(directory, &["symbolic-ref", "--short", remote_head]))
-        .map(|branch| branch.trim().to_string())
-        .filter(|branch| !branch.is_empty());
+    // Worktrees start from what is checked out here: the current branch, or HEAD when detached.
+    // The remote's default branch (`origin/HEAD`) only fills `default_branch`; it is often stale
+    // and is never what the person has on disk.
     let local_branch = git_output(directory, &["branch", "--show-current"])
         .map(|branch| branch.trim().to_string())
         .filter(|branch| !branch.is_empty());
-    let source_ref = remote_source_ref
-        .clone()
-        .or_else(|| local_branch.clone())
-        .unwrap_or_else(|| "HEAD".to_string());
-    let default_branch = remote_source_ref
-        .as_deref()
+    let remote_default_branch = default_remote.as_ref().and_then(|remote| {
+        git_output(
+            directory,
+            &[
+                "symbolic-ref",
+                "--short",
+                &format!("refs/remotes/{remote}/HEAD"),
+            ],
+        )
+        .map(|branch| branch.trim().to_string())
+        .filter(|branch| !branch.is_empty())
         .map(|branch| {
-            default_remote
-                .as_ref()
-                .and_then(|remote| branch.strip_prefix(&format!("{remote}/")))
+            branch
+                .strip_prefix(&format!("{remote}/"))
+                .map(str::to_string)
                 .unwrap_or(branch)
-                .to_string()
         })
-        .or(local_branch)
+    });
+    let source_ref = local_branch.clone().unwrap_or_else(|| "HEAD".to_string());
+    let default_branch = local_branch
+        .or(remote_default_branch)
         .unwrap_or_else(|| "main".to_string());
 
     Some(DiscoveredGitRepository {
@@ -895,24 +897,13 @@ fn resolve_source_identity(
     source_dir: &PathBuf,
     configured_source_ref: &str,
 ) -> Result<WorkspaceSourceIdentity, String> {
+    // HEAD means the commit checked out here. Name it by its local branch, never by the branch's
+    // upstream, so a worktree starts from local commits that have not been pushed.
     let resolved_source_ref = if configured_source_ref == "HEAD" {
-        git_stdout(
-            source_dir,
-            &[
-                "rev-parse",
-                "--abbrev-ref",
-                "--symbolic-full-name",
-                "@{upstream}",
-            ],
-        )
-        .ok()
-        .filter(|source_ref| !source_ref.is_empty())
-        .or_else(|| {
-            git_stdout(source_dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])
-                .ok()
-                .filter(|source_ref| !source_ref.is_empty())
-        })
-        .unwrap_or_else(|| "HEAD".to_string())
+        git_stdout(source_dir, &["symbolic-ref", "--quiet", "--short", "HEAD"])
+            .ok()
+            .filter(|source_ref| !source_ref.is_empty())
+            .unwrap_or_else(|| "HEAD".to_string())
     } else {
         configured_source_ref.to_string()
     };
@@ -936,7 +927,23 @@ fn resolve_source_identity(
     }
 
     let remotes = configured_remotes(source_dir);
-    let remote_url = capture_remote_url(source_dir, &resolved_source_ref, &remotes);
+    // A local branch reports the remote it tracks, so a fork checkout is attributed to the fork.
+    let upstream_ref = git_stdout(
+        source_dir,
+        &[
+            "rev-parse",
+            "--abbrev-ref",
+            "--symbolic-full-name",
+            &format!("{}@{{upstream}}", resolved_source_ref),
+        ],
+    )
+    .ok()
+    .filter(|upstream| !upstream.is_empty());
+    let remote_url = capture_remote_url(
+        source_dir,
+        upstream_ref.as_deref().unwrap_or(&resolved_source_ref),
+        &remotes,
+    );
 
     Ok(WorkspaceSourceIdentity {
         resolved_source_ref,
@@ -1535,6 +1542,36 @@ mod workspace_setup_tests {
     }
 
     #[tokio::test]
+    async fn workspace_config_read_starts_from_the_checked_out_branch_not_origin_head() {
+        let repo = TestRepo::new();
+        repo.add_remote("origin", "git@example.com:acme/repo.git");
+        git(
+            &repo.path,
+            &["update-ref", "refs/remotes/origin/main", "HEAD"],
+        );
+        git(
+            &repo.path,
+            &[
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/main",
+            ],
+        );
+        git(&repo.path, &["checkout", "-b", "develop"]);
+
+        let result = workspace_config_read(
+            repo.path.to_string_lossy().to_string(),
+            WorkspaceConfigTarget::Repo,
+        )
+        .await
+        .unwrap();
+
+        let selected = result.selected_repository.unwrap();
+        assert_eq!(selected.source_ref.as_deref(), Some("develop"));
+        assert_eq!(selected.default_branch, "develop");
+    }
+
+    #[tokio::test]
     async fn workspace_config_read_uses_head_for_a_detached_repository() {
         let repo = TestRepo::new();
         git(&repo.path, &["checkout", "--detach"]);
@@ -1552,7 +1589,7 @@ mod workspace_setup_tests {
     }
 
     #[test]
-    fn workspace_setup_resolves_tracked_head_to_upstream() {
+    fn workspace_setup_resolves_tracked_head_to_the_local_branch() {
         let repo = TestRepo::new();
         repo.add_remote("fork", "git@example.com:acme/fork.git");
         git(
@@ -1565,9 +1602,13 @@ mod workspace_setup_tests {
             &["config", "branch.main.merge", "refs/heads/main"],
         );
 
+        // A local commit the fork does not have yet.
+        std::fs::write(repo.path.join("README.md"), "local\n").unwrap();
+        git(&repo.path, &["commit", "-am", "local"]);
+
         let identity = resolve_source_identity(&repo.path, "HEAD").unwrap();
 
-        assert_eq!(identity.resolved_source_ref, "fork/main");
+        assert_eq!(identity.resolved_source_ref, "main");
         assert_eq!(identity.resolved_sha, repo.head());
         assert_eq!(
             identity.remote_url.as_deref(),
