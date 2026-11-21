@@ -66,7 +66,12 @@ function DictationControl({
 			dictation.toggle()
 		},
 		{
-			scopes: [HOTKEY_SCOPES.SESSION_DETAIL, HOTKEY_SCOPES.ARTIFACT_PANEL, HOTKEY_SCOPES.TASK_NEW],
+			scopes: [
+				HOTKEY_SCOPES.SESSION_DETAIL,
+				HOTKEY_SCOPES.ARTIFACT_PANEL,
+				HOTKEY_SCOPES.TASK_NEW,
+				HOTKEY_SCOPES.DRAFT_LAUNCHER,
+			],
 			enabled: dictation.available && !disabled && !busy,
 			preventDefault: true,
 			enableOnFormTags: true,

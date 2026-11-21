@@ -46,6 +46,7 @@ import { useSync, useSyncInternal } from '@/components/providers/SyncProvider'
 import { RepositoryDirectoryDialog } from '@/components/RepositoryDirectoryDialog'
 import { TaskRepositorySourceSetupDialogWired } from '@/components/RepositorySourceSetupDialog'
 import { TaskSelector } from '@/components/TaskSelector'
+import { WiredDictationButton } from '@/components/WiredDictationButton'
 import { WorkspaceDirectorySelector } from '@/components/WorkspaceDirectorySelector'
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
 import { useFormFieldSubmitHotkey } from '@/hooks/hotkeys/useFormFieldSubmitHotkey'
@@ -1943,7 +1944,9 @@ export function DraftLauncher({
 						updateTaskDirCheckboxLabel={updateTaskDirCheckboxLabel}
 						onFilePaste={selectedTaskId && selectedTaskSlug ? uploadFiles : undefined}
 						onFileDrop={selectedTaskId && selectedTaskSlug ? uploadFiles : undefined}
-					/>
+					>
+						<WiredDictationButton editorRef={editorRef} disabled={isLaunching} />
+					</DraftLauncherForm>
 
 					{fileMentionOpen &&
 						createPortal(
