@@ -440,7 +440,10 @@ export const RichTextEditor = forwardRef<RichTextEditorRef, RichTextEditorProps>
         if (editor.isEditable === disabled) editor.setEditable(!disabled)
         if (!collaborative && value !== undefined && JSON.stringify(editor.getJSON()) !== JSON.stringify(value))
           editor.commands.setContent(value)
-        if (placeholderChanged && editor.isEmpty) editor.commands.selectAll()
+        // Redraw the placeholder with a transaction that changes nothing. Selecting all text here
+        // used to do it, but in an empty box that selects the empty line, which draws as a
+        // highlighted block next to the caret on every focus.
+        if (placeholderChanged && editor.isEmpty) editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false))
       },
       [
         disabled, editor, collaborative, identities, value, placeholder, onChange,
