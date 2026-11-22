@@ -105,6 +105,8 @@ export interface DraftLauncherFormProps {
   onEffortChange?: (next: string) => void
   /** Capability descriptor for effort */
   effortCapability?: { supported: false } | { supported: true; levels: readonly string[] }
+  /** The selected model's default effort, tagged "default" in the effort menu */
+  defaultEffort?: string | null
   /** Controlled open state for the effort selector dropdown */
   effortSelectorOpen?: boolean
   /** Callback when the effort selector open state changes */
@@ -185,6 +187,7 @@ export const DraftLauncherForm: FC<DraftLauncherFormProps> = ({
   effort,
   onEffortChange,
   effortCapability,
+  defaultEffort,
   effortSelectorOpen,
   onEffortSelectorOpenChange,
   fastMode,
@@ -340,6 +343,7 @@ export const DraftLauncherForm: FC<DraftLauncherFormProps> = ({
               effort={effort}
               onEffortChange={onEffortChange}
               effortCapability={effortCapability}
+              defaultEffort={defaultEffort}
               effortSelectorOpen={effortSelectorOpen}
               onEffortSelectorOpenChange={onEffortSelectorOpenChange}
               fastMode={fastMode}

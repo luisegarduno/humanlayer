@@ -1913,6 +1913,7 @@ export function DraftLauncher({
 						effort={selectedEffort}
 						onEffortChange={(value) => form.setValue('effort', value, { shouldDirty: true })}
 						effortCapability={effortCapability}
+						defaultEffort={watchedModelCapabilities.defaultEffort}
 						effortSelectorOpen={effortSelectorOpen}
 						onEffortSelectorOpenChange={setEffortSelectorOpen}
 						fastMode={selectedFastMode}

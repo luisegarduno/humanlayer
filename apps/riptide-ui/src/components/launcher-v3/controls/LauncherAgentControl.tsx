@@ -1,4 +1,8 @@
-import { Button } from '@humanlayer/ui/components/button'
+import {
+	AGENT_PICKER_MENU_ITEM_CLASS as MENU_ITEM_CLASS,
+	AGENT_PICKER_MENU_LABEL_CLASS as MENU_LABEL_CLASS,
+	AgentPickerTrigger,
+} from '@humanlayer/ui/components/agent-picker'
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -7,10 +11,10 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
 } from '@humanlayer/ui/components/dropdown-menu'
+import { EffortSelector } from '@humanlayer/ui/components/effort-selector'
 import { FastModeToggle } from '@humanlayer/ui/components/fast-mode-toggle'
 import type { AgentOption } from '@humanlayer/ui/constants/agents'
 import type { ProviderOption } from '@humanlayer/ui/constants/providers'
-import { ChevronDown } from 'lucide-react'
 
 export interface LauncherAgentModelOption {
 	value: string
@@ -41,24 +45,6 @@ export interface LauncherAgentControlProps extends LauncherAgentSelection {
 	onSelectAgentSettings: (selection: LauncherAgentSelection) => void
 	onFastModeChange: (enabled: boolean) => void
 	onBlur: () => void
-}
-
-const MENU_LABEL_CLASS = 'font-mono text-[10px] font-normal uppercase tracking-wider text-muted-foreground'
-const MENU_ITEM_CLASS = 'font-mono text-xs uppercase tracking-wider'
-
-const EffortMeter = ({ level, levels }: { level: string | null; levels: readonly string[] }) => {
-	const filled = level ? levels.indexOf(level) + 1 : 0
-	return (
-		<span aria-hidden className="flex items-end gap-[2px]" style={{ height: 11 }}>
-			{levels.map((_, index) => (
-				<span
-					key={index}
-					className={index < filled ? 'bg-accent' : 'bg-muted-foreground/50'}
-					style={{ width: 2, height: 3 + index * 2 }}
-				/>
-			))}
-		</span>
-	)
 }
 
 const providerKey = (agent: AgentOption, provider: ProviderOption) => `${agent}:${provider}`
@@ -95,19 +81,9 @@ export function LauncherAgentControl({
 		<div className="flex items-center gap-1">
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						aria-label="Agent"
-						title="Agent (Shift+A)"
-						disabled={disabled}
-						onBlur={onBlur}
-						className="h-7 min-w-0 gap-1.5 px-2 text-xs text-foreground hover:text-accent data-[state=open]:border-accent data-[state=open]:bg-accent/10 data-[state=open]:text-accent"
-					>
+					<AgentPickerTrigger aria-label="Agent" title="Agent (Shift+A)" disabled={disabled} onBlur={onBlur}>
 						<span className="truncate">{selectedAgent?.agentLabel ?? agent}</span>
-						<ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-50" />
-					</Button>
+					</AgentPickerTrigger>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent aria-label="Agent" align="end" className="w-48">
 					<DropdownMenuLabel className={MENU_LABEL_CLASS}>Agent</DropdownMenuLabel>
@@ -136,19 +112,14 @@ export function LauncherAgentControl({
 			{models.length > 0 && (
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
+						<AgentPickerTrigger
 							aria-label="Model"
 							title="Model (Shift+M)"
 							disabled={disabled}
 							onBlur={onBlur}
-							className="h-7 min-w-0 max-w-full gap-1.5 px-2 text-xs text-foreground hover:text-accent data-[state=open]:border-accent data-[state=open]:bg-accent/10 data-[state=open]:text-accent"
 						>
 							<span className="truncate">{selectedModel?.label ?? model}</span>
-							<ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-50" />
-						</Button>
+						</AgentPickerTrigger>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent aria-label="Model" align="end" className="w-56">
 						<DropdownMenuLabel className={MENU_LABEL_CLASS}>Model</DropdownMenuLabel>
@@ -172,47 +143,17 @@ export function LauncherAgentControl({
 				</DropdownMenu>
 			)}
 			{effortLevels.length > 0 && (
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							aria-label="Reasoning effort"
-							title="Reasoning effort (Shift+E)"
-							disabled={disabled}
-							onBlur={onBlur}
-							className="h-7 min-w-0 gap-1.5 px-2 text-xs text-foreground hover:text-accent data-[state=open]:border-accent data-[state=open]:bg-accent/10 data-[state=open]:text-accent"
-						>
-							<EffortMeter level={effort} levels={effortLevels} />
-							<span className="truncate uppercase">{effort ?? 'Effort'}</span>
-							<ChevronDown aria-hidden className="size-3.5 shrink-0 opacity-50" />
-						</Button>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent aria-label="Reasoning effort" align="end" className="w-44">
-						<DropdownMenuLabel className={MENU_LABEL_CLASS}>Reasoning effort</DropdownMenuLabel>
-						<DropdownMenuRadioGroup
-							value={effort ?? ''}
-							onValueChange={(nextEffort) =>
-								onSelectAgentSettings({ agent, provider, model, effort: nextEffort })
-							}
-						>
-							{effortLevels.map((level) => (
-								<DropdownMenuRadioItem key={level} value={level} className={MENU_ITEM_CLASS}>
-									<span className="flex items-center gap-2">
-										<EffortMeter level={level} levels={effortLevels} />
-										{level}
-									</span>
-									{level === selectedModel?.defaultEffort && (
-										<span className="ml-auto text-[9px] uppercase tracking-wider text-muted-foreground">
-											default
-										</span>
-									)}
-								</DropdownMenuRadioItem>
-							))}
-						</DropdownMenuRadioGroup>
-					</DropdownMenuContent>
-				</DropdownMenu>
+				<EffortSelector
+					effort={effort}
+					levels={effortLevels}
+					defaultEffort={selectedModel?.defaultEffort}
+					onEffortChange={(nextEffort) =>
+						onSelectAgentSettings({ agent, provider, model, effort: nextEffort })
+					}
+					title="Reasoning effort (Shift+E)"
+					disabled={disabled}
+					onBlur={onBlur}
+				/>
 			)}
 			{fastModeSupported && <FastModeToggle enabled={fastMode} onToggle={onFastModeChange} disabled={disabled} />}
 		</div>

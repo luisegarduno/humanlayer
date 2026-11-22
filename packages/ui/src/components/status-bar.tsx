@@ -8,16 +8,16 @@ import {
 } from '@humanlayer/ui/constants/models'
 import type { ProviderOption } from '@humanlayer/ui/constants/providers'
 import { cn } from '@humanlayer/ui/lib/utils'
-import { Button } from '@humanlayer/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@humanlayer/ui/components/dropdown-menu'
-import { Pencil } from 'lucide-react'
-import { type FC, type ReactNode, useCallback } from 'react'
+import { type FC, type ReactNode } from 'react'
+import { AGENT_PICKER_MENU_ITEM_CLASS, AGENT_PICKER_MENU_LABEL_CLASS, AgentPickerTrigger } from './agent-picker'
 import { EffortSelector } from './effort-selector'
 import { FastModeToggle } from './fast-mode-toggle'
 
@@ -58,6 +58,8 @@ export interface StatusBarProps {
   onEffortChange?: (next: string) => void
   /** Capability descriptor for effort — when supported=true the effort selector renders */
   effortCapability?: { supported: false } | { supported: true; levels: readonly string[] }
+  /** The selected model's default effort, tagged "default" in the effort menu */
+  defaultEffort?: string | null
   /** Controlled open state for the effort selector dropdown */
   effortSelectorOpen?: boolean
   /** Callback when the effort selector open state changes */
@@ -106,6 +108,7 @@ export const StatusBar: FC<StatusBarProps> = ({
   effort,
   onEffortChange,
   effortCapability,
+  defaultEffort,
   effortSelectorOpen,
   onEffortSelectorOpenChange,
   fastMode,
@@ -127,16 +130,8 @@ export const StatusBar: FC<StatusBarProps> = ({
     (option) => option.agent === agent && option.provider === provider,
   )
 
-  // Stop propagation on Enter/Space/Arrow keys to prevent parent hotkey handlers
-  // from interfering with dropdown keyboard navigation
-  const handleDropdownTriggerKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
-      e.stopPropagation()
-    }
-  }, [])
-
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1">
       {/* Status Badge */}
       <span
         className={cn(
@@ -151,24 +146,14 @@ export const StatusBar: FC<StatusBarProps> = ({
       {agent && (onAgentProviderChange || onAgentChange) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild disabled={disabled}>
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn(
-                'h-6 px-2 py-0 text-xs font-mono uppercase tracking-wider',
-                'border-muted-foreground/20 transition-colors duration-200',
-                disabled
-                  ? 'cursor-not-allowed opacity-50'
-                  : 'hover:border-muted-foreground/40 hover:text-primary hover:bg-primary/10'
-              )}
-              disabled={disabled}
-              onKeyDown={handleDropdownTriggerKeyDown}
-            >
-              {selectedAgentOption?.label ?? availableAgentOptions.find((option) => option.agent === agent)?.label}
-              {!disabled && <Pencil className="h-3 w-3 ml-1.5 opacity-50" />}
-            </Button>
+            <AgentPickerTrigger aria-label="Agent" disabled={disabled}>
+              <span className="truncate">
+                {selectedAgentOption?.label ?? availableAgentOptions.find((option) => option.agent === agent)?.label}
+              </span>
+            </AgentPickerTrigger>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-[120px]">
+          <DropdownMenuContent aria-label="Agent" align="start" className="w-48">
+            <DropdownMenuLabel className={AGENT_PICKER_MENU_LABEL_CLASS}>Agent</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={`${agent}:${provider ?? ''}`}
               onValueChange={(value) => {
@@ -182,7 +167,7 @@ export const StatusBar: FC<StatusBarProps> = ({
                 <DropdownMenuRadioItem
                   key={`${option.agent}:${option.provider}`}
                   value={`${option.agent}:${option.provider}`}
-                  className="font-mono uppercase text-xs tracking-wider"
+                  className={AGENT_PICKER_MENU_ITEM_CLASS}
                 >
                   {option.label}
                 </DropdownMenuRadioItem>
@@ -195,30 +180,18 @@ export const StatusBar: FC<StatusBarProps> = ({
       {/* Model Selector Dropdown - WUI Style */}
       <DropdownMenu open={modelSelectorOpen} onOpenChange={onModelSelectorOpenChange}>
         <DropdownMenuTrigger asChild disabled={disabled}>
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn(
-              'h-6 px-2 py-0 text-xs font-mono uppercase tracking-wider',
-              'border-muted-foreground/20 transition-colors duration-200',
-              disabled
-                ? 'cursor-not-allowed opacity-50'
-                : 'hover:border-muted-foreground/40 hover:text-primary hover:bg-primary/10'
-            )}
-            disabled={disabled}
-            onKeyDown={handleDropdownTriggerKeyDown}
-          >
-            {modelLabel(model, filteredModels)}
-            {!disabled && <Pencil className="h-3 w-3 ml-1.5 opacity-50" />}
-          </Button>
+          <AgentPickerTrigger aria-label="Model" title="Model (Shift+M)" disabled={disabled}>
+            <span className="truncate">{modelLabel(model, filteredModels)}</span>
+          </AgentPickerTrigger>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-[120px]">
+        <DropdownMenuContent aria-label="Model" align="start" className="w-56">
+          <DropdownMenuLabel className={AGENT_PICKER_MENU_LABEL_CLASS}>Model</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={model} onValueChange={(value) => onModelChange(value as ModelOption)}>
             {filteredModels.map((option) => (
               <DropdownMenuRadioItem
                 key={option.value}
                 value={option.value}
-                className="font-mono uppercase text-xs tracking-wider"
+                className={AGENT_PICKER_MENU_ITEM_CLASS}
               >
                 {option.label}
               </DropdownMenuRadioItem>
@@ -232,7 +205,9 @@ export const StatusBar: FC<StatusBarProps> = ({
         <EffortSelector
           effort={effort}
           onEffortChange={onEffortChange}
-          levels={effortCapability.levels as import('@humanlayer/ai/config').EffortLevel[]}
+          levels={effortCapability.levels}
+          defaultEffort={defaultEffort}
+          contentAlign="start"
           selectorOpen={effortSelectorOpen}
           onSelectorOpenChange={onEffortSelectorOpenChange}
           disabled={disabled}
