@@ -15,6 +15,13 @@ describe('insertDictatedText', () => {
 		expect(insertDictatedText('Fix bug', 'the login', 3, 3)).toEqual({ value: 'Fix the login bug', caret: 13 })
 	})
 
+	test('adds no space before a dictated comma or line break', () => {
+		expect(insertDictatedText('Fix the bug', ', then test', 11, 11)).toEqual({
+			value: 'Fix the bug, then test',
+			caret: 22,
+		})
+	})
+
 	test('replaces the selection', () => {
 		expect(insertDictatedText('Fix the bug', 'crash', 8, 11)).toEqual({ value: 'Fix the crash', caret: 13 })
 	})

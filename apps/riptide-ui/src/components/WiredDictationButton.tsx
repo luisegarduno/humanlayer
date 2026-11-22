@@ -8,7 +8,7 @@ import { useAppHotkeys } from '@/hooks/hotkeys/useAppHotkeys'
 import { getResponseEditorContentPort } from '@/hooks/use-response-editor-content-port'
 import { useDictation } from '@/hooks/useDictation'
 import { hotkeysCatalog, toggleDictationShortcut } from '@/hotkeysCatalog'
-import { createEditorDraft, type EditorDraft, withLeadingSpace } from '@/lib/dictation/editor-draft'
+import { createEditorDraft, type EditorDraft, toEditorContent, withLeadingSpace } from '@/lib/dictation/editor-draft'
 import { isElectron } from '@/lib/utils'
 
 /**
@@ -45,7 +45,7 @@ function DictationControl({
 			if (!editor || editor.isDestroyed) return
 			const start = draft.current?.clear() ?? null
 			if (start !== null) editor.commands.setTextSelection(start)
-			const content = withLeadingSpace(editor, editor.state.selection.from, text)
+			const content = toEditorContent(withLeadingSpace(editor, editor.state.selection.from, text))
 			const port = getResponseEditorContentPort(editor)
 			const inserted = port ? port.insert(content) : editor.chain().focus().insertContent(content).run()
 			if (!inserted) toast.error('Could not insert the dictated text', { description: text })

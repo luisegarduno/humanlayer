@@ -15,12 +15,19 @@ import { activeDictationModel } from '@/lib/dictation/active-model'
 import { createLiveTranscript, type LiveTranscript } from '@/lib/dictation/live-transcript'
 import { openMicrophone, type PcmCapture, startPcmCapture } from '@/lib/dictation/pcm-capture'
 import { floatsToPcm16 } from '@/lib/dictation/pcm16'
+import {
+	applySpokenSymbols,
+	mergeSpokenSymbols,
+	type SpokenSymbol,
+	type SymbolSpacing,
+} from '@/lib/dictation/spoken-symbols'
 import { isElectron } from '@/lib/utils'
 
 const STATUS_KEY = ['dictation-status'] as const
 const MICROPHONES_KEY = ['dictation-microphones'] as const
 const MODEL_KEY = 'hl-dictation-model'
 const MICROPHONE_KEY = 'hl-dictation-microphone'
+const SYMBOLS_KEY = 'hl-dictation-symbols'
 
 // --- Which model to use (this device only) ---
 
@@ -125,6 +132,79 @@ export function useDictationMicrophones() {
 		/** The chosen microphone while it is connected; null means the system default. */
 		chosen: list.some((microphone) => microphone.deviceId === chosen) ? chosen : null,
 	}
+}
+
+// --- Spoken symbols (this device only) ---
+
+export interface SpokenSymbolSettings {
+	/** Whether "slash", "comma", "new line" and the rest become symbols. On by default. */
+	enabled: boolean
+	/** The person's own words, which add to or replace the built-in ones. */
+	custom: ReadonlyArray<SpokenSymbol>
+}
+
+const SPACINGS: ReadonlyArray<SymbolSpacing> = ['join', 'previous', 'next', 'pair', 'spaced']
+const DEFAULT_SYMBOL_SETTINGS: SpokenSymbolSettings = { enabled: true, custom: [] }
+const symbolListeners = new Set<() => void>()
+let symbolCache: { raw: string | null; value: SpokenSymbolSettings } | null = null
+
+function parseSymbolSettings(raw: string | null): SpokenSymbolSettings {
+	if (!raw) return DEFAULT_SYMBOL_SETTINGS
+	try {
+		const parsed: unknown = JSON.parse(raw)
+		if (!Predicate.isObject(parsed)) return DEFAULT_SYMBOL_SETTINGS
+		const custom = Array.isArray(parsed.custom)
+			? parsed.custom.filter(
+					(entry): entry is SpokenSymbol =>
+						Predicate.isObject(entry) &&
+						typeof entry.phrase === 'string' &&
+						typeof entry.symbol === 'string' &&
+						SPACINGS.includes(entry.spacing as SymbolSpacing),
+				)
+			: []
+		return { enabled: parsed.enabled !== false, custom }
+	} catch {
+		return DEFAULT_SYMBOL_SETTINGS
+	}
+}
+
+function readSymbolSettings(): SpokenSymbolSettings {
+	let raw: string | null = null
+	try {
+		raw = localStorage.getItem(SYMBOLS_KEY)
+	} catch {
+		// Private mode: fall back to the cached value or the defaults.
+		raw = symbolCache?.raw ?? null
+	}
+	// useSyncExternalStore needs the same object back until the stored value changes.
+	if (symbolCache?.raw !== raw) symbolCache = { raw, value: parseSymbolSettings(raw) }
+	return symbolCache.value
+}
+
+export function saveSpokenSymbolSettings(next: SpokenSymbolSettings) {
+	const raw = JSON.stringify(next)
+	try {
+		localStorage.setItem(SYMBOLS_KEY, raw)
+	} catch {
+		// Private mode: the settings last until reload.
+	}
+	symbolCache = { raw, value: next }
+	for (const listener of symbolListeners) listener()
+}
+
+function subscribeSymbolSettings(listener: () => void) {
+	symbolListeners.add(listener)
+	return () => symbolListeners.delete(listener)
+}
+
+export function useSpokenSymbolSettings(): SpokenSymbolSettings {
+	return useSyncExternalStore(subscribeSymbolSettings, readSymbolSettings, () => DEFAULT_SYMBOL_SETTINGS)
+}
+
+/** The transcript with spoken symbol names turned into symbols, when that is on. */
+function withSpokenSymbols(text: string): string {
+	const settings = readSymbolSettings()
+	return settings.enabled ? applySpokenSymbols(text, mergeSpokenSymbols(settings.custom)) : text
 }
 
 // --- Downloads (module scope, so progress survives leaving the settings page) ---
@@ -279,7 +359,8 @@ export function useDictation({
 				: pcm.byteLength === 0
 					? ''
 					: await transcribeDictation({ modelId: active.id, pcm, language: navigator.language })
-			if (text.trim()) latestOnText.current(text.trim())
+			const result = withSpokenSymbols(text.trim())
+			if (result.trim()) latestOnText.current(result)
 		} catch (cause) {
 			report(dictationErrorMessage(cause, 'Could not transcribe the recording. Try again.'))
 		} finally {
@@ -303,7 +384,7 @@ export function useDictation({
 								pcm: floatsToPcm16([samples]),
 								language: navigator.language,
 							}),
-						onDraft: (text) => latestOnDraft.current?.(text),
+						onDraft: (text) => latestOnDraft.current?.(withSpokenSymbols(text)),
 					})
 				: null
 			const started = await startPcmCapture(stream, {
