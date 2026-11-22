@@ -1,8 +1,9 @@
-import { Button } from '@humanlayer/ui/components/button'
+import { Label } from '@humanlayer/ui/components/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@humanlayer/ui/components/select'
 import type { Meta, StoryObj } from '@storybook/react'
 import { useState } from 'react'
 
-import { AllowedModelsDialogPure } from './AllowedModelsDialogPure'
+import { AllowedModelsButton, AllowedModelsDialogPure } from './AllowedModelsDialogPure'
 
 const CLAUDE_CODE_MODELS = [
 	{ value: 'fable-5-2', label: 'Fable 5.2' },
@@ -41,23 +42,32 @@ function AllowedModelsDialogShellDemo() {
 	const [open, setOpen] = useState(false)
 	const [saved, setSaved] = useState<ReadonlyArray<string>>(['claude-opus-4-8'])
 	const [draft, setDraft] = useState<ReadonlyArray<string>>(saved)
-	const allowedCount = CLAUDE_CODE_MODELS.length - saved.length
 
 	return (
-		<>
-			<Button
-				variant="outline"
-				className="font-normal"
+		<div className="flex items-center gap-4">
+			<Label htmlFor="shell-demo-model" className="w-28 shrink-0 text-sm text-muted-foreground">
+				Default Model
+			</Label>
+			<Select value="opus">
+				<SelectTrigger id="shell-demo-model" className="w-[180px]">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					{CLAUDE_CODE_MODELS.map((option) => (
+						<SelectItem key={option.value} value={option.value}>
+							{option.label}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+			<AllowedModelsButton
+				allowedCount={CLAUDE_CODE_MODELS.length - saved.length}
+				totalCount={CLAUDE_CODE_MODELS.length}
 				onClick={() => {
 					setDraft(saved)
 					setOpen(true)
 				}}
-			>
-				Allowed models
-				<span className="text-muted-foreground">
-					{allowedCount} of {CLAUDE_CODE_MODELS.length}
-				</span>
-			</Button>
+			/>
 			<AllowedModelsDialogPure
 				open={open}
 				agentLabel="Claude Code"
@@ -76,11 +86,15 @@ function AllowedModelsDialogShellDemo() {
 					setOpen(false)
 				}}
 			/>
-		</>
+		</div>
 	)
 }
 
+export const Button: StoryObj<typeof AllowedModelsButton> = {
+	render: () => <AllowedModelsButton allowedCount={4} totalCount={5} onClick={() => {}} />,
+}
+
 export const ShellDemo: StoryObj = {
-	name: 'Shell Demo — Open, toggle, save',
+	name: 'Shell Demo — Settings row, open, toggle, save',
 	render: () => <AllowedModelsDialogShellDemo />,
 }
