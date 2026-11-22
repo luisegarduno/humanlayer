@@ -69,6 +69,7 @@ import { TITLE_GENERATION_DEBOUNCE_MS, useTitleAutoGenerate } from '@/hooks/useT
 import { useUserInfo } from '@/hooks/useUserInfo'
 import { validateDirectoryExists } from '@/integrations/desktop/filesystem'
 import { captureException } from '@/integrations/sentry/sentry'
+import { filterAllowedModelOptions } from '@/lib/allowed-models'
 import {
 	getDefaultLaunchConfiguration,
 	getDefaultSessionEffort,
@@ -830,9 +831,15 @@ interface MobileModelSelectionInput {
 
 /** The model the sheet shows for the current agent and provider, and what that model can do. */
 function useMobileModelSelection({ models, codingAgent, provider, model, getDefaultModel }: MobileModelSelectionInput) {
+	const disabledModels = useSettingsStore((s) => s.disabledModels)
 	const filteredModels = useMemo(
-		() => models.optionsFor({ agent: codingAgent, provider }),
-		[models, codingAgent, provider],
+		() =>
+			filterAllowedModelOptions(
+				models.optionsFor({ agent: codingAgent, provider }),
+				{ agent: codingAgent, provider },
+				disabledModels,
+			),
+		[models, codingAgent, provider, disabledModels],
 	)
 	const modelIsSelectable = filteredModels.some((option) => option.value === model)
 	const selectedModel = modelIsSelectable ? model : getDefaultModel(codingAgent, provider)

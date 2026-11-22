@@ -15,13 +15,15 @@ import { getVisibleProviderOptions } from '@humanlayer/ui/constants/providers'
 import { getHumanLayerCliNpxCommand } from '@humanlayer/ui/lib/humanlayer-cli'
 import { isDefinedError } from '@orpc/client'
 import { useMutation } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
 import { FastModeWarningDialog } from '@/components/FastModeWarningDialog'
+import { AllowedModelsDialog } from '@/components/settings/AllowedModelsDialog'
 import { useAnyHostModelRegistry } from '@/hooks/live-queries/use-model-registry'
 import { type AgentType, type ModelType, useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useFastModeToggleGuard } from '@/hooks/useFastModeToggleGuard'
+import type { AllowedModelsGroup } from '@/lib/allowed-models'
 import { buildConfig } from '@/lib/config'
 import type { ModelRegistry } from '@/lib/model-registry'
 import { AGENT_OPTIONS } from '@/lib/preferences'
@@ -56,6 +58,27 @@ function withStoredDefault(
 	return [...options, { value: stored, label: storedLabel }]
 }
 
+function AllowedModelsButton({
+	options,
+	disabledModels,
+	onClick,
+}: {
+	readonly options: ReadonlyArray<{ readonly value: string }>
+	readonly disabledModels: ReadonlyArray<string> | undefined
+	readonly onClick: () => void
+}) {
+	const hidden = new Set(disabledModels)
+	const allowedCount = options.filter((option) => !hidden.has(option.value)).length
+	return (
+		<Button variant="outline" className="font-normal" onClick={onClick}>
+			Allowed models
+			<span className="text-muted-foreground">
+				{allowedCount} of {options.length}
+			</span>
+		</Button>
+	)
+}
+
 export function AgentSettingsSection() {
 	const defaultAgent = useSettingsStore((s) => s.defaultAgent)
 	const setDefaultAgent = useSettingsStore((s) => s.setDefaultAgent)
@@ -77,6 +100,9 @@ export function AgentSettingsSection() {
 	const setDefaultCodelayerCodexFastMode = useSettingsStore((s) => s.setDefaultCodelayerCodexFastMode)
 	const applyServerSettings = useSettingsStore((s) => s.applyServerSettings)
 	const markMutationInFlight = useSettingsStore((s) => s.markMutationInFlight)
+	const disabledModels = useSettingsStore((s) => s.disabledModels)
+	const setDisabledModels = useSettingsStore((s) => s.setDisabledModels)
+	const [allowedModelsGroup, setAllowedModelsGroup] = useState<AllowedModelsGroup | null>(null)
 
 	const { queryClient: api } = useRiptideApi()
 	const models = useAnyHostModelRegistry()
@@ -224,6 +250,11 @@ export function AgentSettingsSection() {
 								))}
 							</SelectContent>
 						</Select>
+						<AllowedModelsButton
+							options={claudeCodeModelOptions}
+							disabledModels={disabledModels.claude}
+							onClick={() => setAllowedModelsGroup('claude')}
+						/>
 					</div>
 
 					<div className="flex items-center gap-4">
@@ -306,6 +337,11 @@ export function AgentSettingsSection() {
 									))}
 								</SelectContent>
 							</Select>
+							<AllowedModelsButton
+								options={codexModelOptions}
+								disabledModels={disabledModels.codex}
+								onClick={() => setAllowedModelsGroup('codex')}
+							/>
 						</div>
 
 						<div className="flex items-center gap-4">
@@ -378,6 +414,16 @@ export function AgentSettingsSection() {
 					</section>
 				)}
 			</div>
+			{allowedModelsGroup && (
+				<AllowedModelsDialog
+					agentLabel={allowedModelsGroup === 'claude' ? 'Claude Code' : 'Codex'}
+					options={allowedModelsGroup === 'claude' ? claudeCodeModelOptions : codexModelOptions}
+					defaultModel={allowedModelsGroup === 'claude' ? defaultClaudeCodeModel : defaultCodelayerCodexModel}
+					disabledModels={disabledModels[allowedModelsGroup] ?? []}
+					onClose={() => setAllowedModelsGroup(null)}
+					onSave={(models) => setDisabledModels(allowedModelsGroup, models)}
+				/>
+			)}
 			<FastModeWarningDialog
 				open={defaultCodelayerCodexFastModePendingEnable}
 				onOpenChange={setDefaultCodelayerCodexFastModePendingEnable}

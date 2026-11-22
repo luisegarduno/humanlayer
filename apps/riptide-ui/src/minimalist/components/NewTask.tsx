@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { uuidv7 } from 'uuidv7'
 
+import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { missingRepositorySources } from '@/lib/repository-sources'
 import { Composer } from '@/minimalist/components/Composer'
 import { IssueDialog } from '@/minimalist/components/IssueDialog'
@@ -111,7 +112,8 @@ export function NewTask({
 	const launchLock = useRef(false)
 	const [ids] = useState(() => ({ taskId: uuidv7(), sessionId: uuidv7(), eventId: uuidv7() }))
 	const attachments = useAttachments(existingTaskId ?? ids.taskId, Boolean(existingTaskId))
-	const catalog = modelCatalog(host?.host)
+	const disabledModels = useSettingsStore((state) => state.disabledModels)
+	const catalog = modelCatalog(host?.host, disabledModels)
 	const [picked, setSettings] = useState(savedSettings)
 	const settings = fitSettings(picked, catalog)
 	const [menu, setMenu] = useState<'target' | 'host' | null>(null)

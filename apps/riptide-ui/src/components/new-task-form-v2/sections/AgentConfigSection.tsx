@@ -30,6 +30,7 @@ import { useNewTaskFormStore } from '@/hooks/stores/newTaskFormStore'
 import { type AgentType, type ModelType, type ProviderType, useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useCodingAgentSetupGuard } from '@/hooks/use-coding-agent-setup-guard'
 import { useCodingAgentSetupHost } from '@/hooks/use-coding-agent-setup-host'
+import { filterAllowedModelOptions } from '@/lib/allowed-models'
 import {
 	getDefaultModelForProvider,
 	getDefaultSessionEffort,
@@ -90,6 +91,7 @@ export const AgentConfigSection: FC<AgentConfigSectionProps> = ({ hostId, onFast
 
 	// Settings from settingsStore
 	const defaultClaudeCodeModel = useSettingsStore((s) => s.defaultClaudeCodeModel)
+	const disabledModels = useSettingsStore((s) => s.disabledModels)
 	const defaultCodelayerProvider = useSettingsStore((s) => s.defaultCodelayerProvider)
 	const defaultCodelayerAnthropicModel = useSettingsStore((s) => s.defaultCodelayerAnthropicModel)
 	const defaultCodelayerCopilotModel = useSettingsStore((s) => s.defaultCodelayerCopilotModel)
@@ -140,8 +142,13 @@ export const AgentConfigSection: FC<AgentConfigSectionProps> = ({ hostId, onFast
 
 	const effectiveCodingAgent = useFoldCodingAgent && codingAgent === 'codelayer' ? 'fold' : codingAgent
 	const filteredModels = useMemo(
-		() => models.optionsFor({ agent: effectiveCodingAgent, provider }),
-		[models, effectiveCodingAgent, provider],
+		() =>
+			filterAllowedModelOptions(
+				models.optionsFor({ agent: effectiveCodingAgent, provider }),
+				{ agent: effectiveCodingAgent, provider },
+				disabledModels,
+			),
+		[models, effectiveCodingAgent, provider, disabledModels],
 	)
 	const modelIsSelectable = filteredModels.some((option) => option.value === model)
 	const selectedModel = modelIsSelectable

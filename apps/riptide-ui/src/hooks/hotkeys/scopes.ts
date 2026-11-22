@@ -32,6 +32,7 @@ export const HOTKEY_SCOPES = {
 	PERSONAL_ACCESS_TOKEN_REVOKE_DIALOG: 'settings.personalAccessTokenRevokeDialog',
 	HOST_UPDATE_CONFIRM_DIALOG: 'settings.hostUpdateConfirmDialog',
 	HOST_DELETE_DIALOG: 'settings.hostDeleteDialog',
+	ALLOWED_MODELS_DIALOG: 'settings.allowedModelsDialog',
 	LOCAL_DAEMON_STOP_DIALOG: 'settings.localDaemonStopDialog',
 	ADMIN_INVITATION_DIALOG: 'settings.adminInvitationDialog',
 	ADMIN_MEMBER_DIALOG: 'settings.adminMemberDialog',

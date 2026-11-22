@@ -1,5 +1,6 @@
 import type { PermissionsMode, Session } from '@humanlayer/db/tables/sessions'
 
+import { type DisabledModels, filterAllowedModelOptions } from '@/lib/allowed-models'
 import { createModelRegistry } from '@/lib/model-registry'
 import type { HostRow } from '@/minimalist/lib/data'
 
@@ -40,27 +41,35 @@ export type ModelCatalog = {
 
 /**
  * The standard UI's bundled models and host additions, with the same capability rules.
- * A missing, empty or failed probe does not remove an agent's bundled models.
+ * A missing, empty or failed probe does not remove an agent's bundled models. Models turned off
+ * in settings drop out, except those named in `keep`, such as the one a session runs now.
  */
-export function modelCatalog(host: Pick<HostRow, 'supported_models'> | null | undefined): ModelCatalog {
+export function modelCatalog(
+	host: Pick<HostRow, 'supported_models'> | null | undefined,
+	disabledModels: DisabledModels = {},
+	keep: ReadonlyArray<string | null | undefined> = [],
+): ModelCatalog {
 	const catalog = host?.supported_models ?? null
 	const registry = createModelRegistry(catalog)
 	const agents: Agent[] = ['claude', 'codelayer']
 	return {
 		models: agents.flatMap((agent) => {
 			const provider = AGENT_PROVIDERS[agent]
-			return registry.optionsFor({ agent, provider }).map((option) => {
-				const capabilities = registry.capabilitiesOf({ agent, provider, model: option.value })
-				return {
-					agent,
-					value: option.value,
-					label: titleCase(option.label),
-					efforts: capabilities.effort.supported ? capabilities.effort.levels : [],
-					defaultEffort: capabilities.defaultEffort ?? null,
-					fastMode: capabilities.fastMode.supported,
-					autoMode: agent === 'claude' && capabilities.autoMode.supported,
-				}
-			})
+			const selection = { agent, provider }
+			return filterAllowedModelOptions(registry.optionsFor(selection), selection, disabledModels, keep).map(
+				(option) => {
+					const capabilities = registry.capabilitiesOf({ agent, provider, model: option.value })
+					return {
+						agent,
+						value: option.value,
+						label: titleCase(option.label),
+						efforts: capabilities.effort.supported ? capabilities.effort.levels : [],
+						defaultEffort: capabilities.defaultEffort ?? null,
+						fastMode: capabilities.fastMode.supported,
+						autoMode: agent === 'claude' && capabilities.autoMode.supported,
+					}
+				},
+			)
 		}),
 		codexSignedOut:
 			catalog?.codex.status === 'unavailable' &&

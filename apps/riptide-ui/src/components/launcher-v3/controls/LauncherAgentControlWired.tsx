@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useCodingAgentSetupGuard } from '@/hooks/use-coding-agent-setup-guard'
 import { useCodingAgentSetupHost } from '@/hooks/use-coding-agent-setup-host'
 import { useFastModeToggleGuard } from '@/hooks/useFastModeToggleGuard'
+import { type DisabledModels, filterAllowedModelOptions } from '@/lib/allowed-models'
 import { resolvePermissionsModeForSelectedModel } from '@/lib/model-permissions'
 import type { ModelRegistry } from '@/lib/model-registry'
 import type { LauncherV3FormValues } from '@/modules/launcher-v3/launcher-v3-form'
@@ -29,6 +30,8 @@ export interface LauncherAgentControlWiredProps {
 function launcherAgentOptions(
 	useFoldCodingAgent: boolean,
 	models: ModelRegistry,
+	disabledModels: DisabledModels,
+	currentModel: string,
 ): readonly LauncherAgentProviderOption[] {
 	const options = useFoldCodingAgent
 		? ([
@@ -45,7 +48,9 @@ function launcherAgentOptions(
 		agent,
 		agentLabel,
 		provider,
-		models: models.optionsFor({ agent, provider }).map((modelOption) => {
+		models: filterAllowedModelOptions(models.optionsFor({ agent, provider }), { agent, provider }, disabledModels, [
+			currentModel,
+		]).map((modelOption) => {
 			const { effort, defaultEffort } = models.capabilitiesOf({ agent, provider, model: modelOption.value })
 			return {
 				value: modelOption.value,
@@ -71,7 +76,8 @@ export function LauncherAgentControlWired({ control, disabled }: LauncherAgentCo
 	const setupHost = useCodingAgentSetupHost(hostId)
 	const { guardSetup } = useCodingAgentSetupGuard()
 	const models = useHostModelRegistry(hostId)
-	const options = launcherAgentOptions(useFoldCodingAgent, models)
+	const disabledModels = useSettingsStore((state) => state.disabledModels)
+	const options = launcherAgentOptions(useFoldCodingAgent, models, disabledModels, model.value)
 	const fastModeCapability = models.capabilitiesOf({
 		agent: agent.value,
 		provider: provider.value,

@@ -1,5 +1,6 @@
 import type { Session } from '@humanlayer/db/tables/sessions'
 
+import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import { handoffBlockedReason } from '@/lib/harness-handoff'
 import { useSessionAccess } from '@/minimalist/lib/access'
 import { useHost } from '@/minimalist/lib/data'
@@ -18,6 +19,7 @@ export function useSessionSettings(session: Session | null) {
 	const { showToast } = useUi()
 	const { host } = useHost(session?.host_id, session?.created_by)
 	const { canManageSession } = useSessionAccess(session ?? undefined)
+	const disabledModels = useSettingsStore((state) => state.disabledModels)
 	const change = (next: ComposerSettings, done?: string) => {
 		if (!session) return
 		void api.sessions
@@ -36,7 +38,7 @@ export function useSessionSettings(session: Session | null) {
 			)
 	}
 	return {
-		catalog: modelCatalog(host?.host),
+		catalog: modelCatalog(host?.host, disabledModels, [session?.model]),
 		change,
 		handoffBlocked: session ? handoffBlockedReason(session, canManageSession, host !== null && !host.online) : null,
 	}
