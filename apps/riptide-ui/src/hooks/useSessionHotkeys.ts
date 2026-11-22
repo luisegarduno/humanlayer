@@ -12,6 +12,7 @@ import { useEditableFocus } from '@/hooks/hotkeys/editable-focus'
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
 import { useAppHotkeys } from '@/hooks/hotkeys/useAppHotkeys'
 import { useArchiveHotkey } from '@/hooks/hotkeys/useArchiveHotkey'
+import { useInterruptSessionHotkey } from '@/hooks/hotkeys/useInterruptSessionHotkey'
 import type { useSessionArchiveAndTask } from '@/hooks/session-detail/useSessionArchiveAndTask'
 import type { useSessionArtifactPanel } from '@/hooks/session-detail/useSessionArtifactPanel'
 import type { useSessionAutoAdvance } from '@/hooks/session-detail/useSessionAutoAdvance'
@@ -541,41 +542,12 @@ export function useSessionHotkeys({
 		[session?.working_directory, isColocated],
 	)
 
-	// Ctrl+C / Ctrl+X - Interrupt session (matching wui pattern at useSessionActions.ts:247-267)
-	// Show warning toast if session is not in an interruptable state
-	useAppHotkeys(
-		'ctrl+c, ctrl+x',
-		(e) => {
-			e.preventDefault()
-			const isRunning = session?.status === 'running'
-			const isNeedsApproval = session?.status === 'needs_approval'
-			const isTransitional = ['launching', 'interrupt_requested', 'waiting_for_agent', 'resuming'].includes(
-				session?.status ?? '',
-			)
-
-			if (isRunning || isNeedsApproval) {
-				// Session is running - interrupt it
-				void handleInterrupt()
-			} else if (isTransitional) {
-				// Session is in a transitional state - show warning
-				toast.warning('Session cannot be interrupted yet', {
-					description: 'The session is currently transitioning. Please wait a moment.',
-				})
-			} else {
-				// Session is not running at all - show warning
-				toast.warning('Unable to interrupt session', {
-					description: 'Only running sessions can be interrupted.',
-				})
-			}
-		},
-		{
-			scopes: [HOTKEY_SCOPES.SESSION_DETAIL, HOTKEY_SCOPES.ARTIFACT_PANEL],
-			enabled: canSendPrompt && !isModalOpen,
-			enableOnFormTags: true,
-			enableOnContentEditable: true,
-		},
-		[canSendPrompt, session?.status, handleInterrupt, isModalOpen],
-	)
+	// Ctrl+C / Ctrl+X - Interrupt session, unless text is selected (then it is copy)
+	useInterruptSessionHotkey({
+		sessionStatus: session?.status,
+		enabled: canSendPrompt && !isModalOpen,
+		onInterrupt: handleInterrupt,
+	})
 
 	// Cmd+Shift+Enter to proceed to next step — two-step state machine.
 	// First press (out of viewport): scroll + focus the most-recent next-step row.
