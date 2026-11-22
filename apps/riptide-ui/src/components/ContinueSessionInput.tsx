@@ -88,6 +88,7 @@ import { useOrgMembers } from '@/hooks/useOrgMembers'
 import { useSessionActions } from '@/hooks/useSessionActions'
 import { useViewportFileDrop } from '@/hooks/useViewportFileDrop'
 import { formatShortcut, shortcutKeycaps } from '@/hotkeysCatalog'
+import { filterAllowedModelOptions } from '@/lib/allowed-models'
 import type { ArtifactViewerMode } from '@/lib/artifact-viewer-mode'
 import { copyAsyncTextToClipboard } from '@/lib/clipboard'
 import { CLAUDE_SIGN_IN_VARIANT, getCodingAgentSetupTarget, type CodingAgentSetupHost } from '@/lib/coding-agent-setup'
@@ -725,6 +726,7 @@ export function ContinueSessionInputPure({
 	}, [editorRef, setContent, sharedResponse, isDenying, isForkMode])
 	const [isFocused, setIsFocused] = useState(false)
 	const hideContextWarning = useSettingsStore((state) => state.hideContextWarning)
+	const disabledModels = useSettingsStore((state) => state.disabledModels)
 
 	// Register append handler with sessionInputStore for SendCommentsSplitButton
 	useEffect(() => {
@@ -840,7 +842,13 @@ export function ContinueSessionInputPure({
 
 	// Filter models by provider for codelayer sessions, or show all anthropic models for claude sessions
 	// Note: Claude Code only works with anthropic models; codelayer defaults to anthropic (provider selection not yet implemented)
-	const filteredModels = models.optionsFor({ agent: codingAgent, provider })
+	// Models turned off in settings drop out, except the one the session runs now.
+	const filteredModels = filterAllowedModelOptions(
+		models.optionsFor({ agent: codingAgent, provider }),
+		{ agent: codingAgent, provider },
+		disabledModels,
+		[model],
+	)
 
 	// Model selector state - use controlled mode if props provided
 	const isModelSelectorControlled = controlledModelSelectorOpen !== undefined

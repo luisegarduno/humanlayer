@@ -20,6 +20,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { getEditorEnvironment } from '@/integrations/desktop/workspace-config'
+import { type AllowedModelsGroup, allowModel, type DisabledModels } from '@/lib/allowed-models'
 import {
 	LEGACY_CODING_AGENT_SETUP_HOST_ID,
 	type CodingAgentSetupAcknowledgements,
@@ -157,6 +158,8 @@ interface SettingsState {
 	defaultCodelayerCodexEffort: CodexReasoningLevel
 	defaultClaudeCodeFastMode: boolean
 	defaultCodelayerCodexFastMode: boolean
+	// Models hidden from the prompt-bar model pickers, per coding-agent card (persisted, device-only)
+	disabledModels: DisabledModels
 
 	// Interrupt confirmation preference (persisted)
 	confirmBeforeInterruptingSubAgents: boolean
@@ -257,6 +260,8 @@ interface SettingsState {
 	acknowledgeFastModeWarning: () => void
 	setFastModeWarningAcknowledged: (acknowledged: boolean) => void
 	setDefaultClaudeCodeEffort: (value: ClaudeEffortLevel) => void
+	/** The group's default model always stays allowed, so it is dropped from `models`. */
+	setDisabledModels: (group: AllowedModelsGroup, models: readonly string[]) => void
 	setDefaultCodelayerAnthropicEffort: (value: ClaudeEffortLevel) => void
 	setDefaultCodelayerCodexEffort: (value: CodexReasoningLevel) => void
 	setDefaultClaudeCodeFastMode: (value: boolean) => void
@@ -390,6 +395,7 @@ type PersistedSettingsState = Omit<
 			| 'defaultCodelayerCodexEffort'
 			| 'defaultClaudeCodeFastMode'
 			| 'defaultCodelayerCodexFastMode'
+			| 'disabledModels'
 			| 'confirmBeforeInterruptingSubAgents'
 			| 'multiplayerPromptingLastDuration'
 			| 'forceArchiveAcknowledged'
@@ -730,6 +736,7 @@ export const useSettingsStore = create<SettingsState>()(
 			defaultCodelayerCodexEffort: DEFAULT_CODEX_REASONING,
 			defaultClaudeCodeFastMode: false,
 			defaultCodelayerCodexFastMode: false,
+			disabledModels: {},
 			confirmBeforeInterruptingSubAgents: true,
 			confirmBeforeDeletingArtifacts: true,
 			multiplayerPromptingLastDuration: '15m',
@@ -785,7 +792,11 @@ export const useSettingsStore = create<SettingsState>()(
 			setThinkingVerbsDisabled: (disabled) => set({ thinkingVerbsDisabled: disabled }),
 			setDefaultModel: (model) => set({ defaultModel: model }),
 			setDefaultAgent: (agent) => set({ defaultAgent: agent }),
-			setDefaultClaudeCodeModel: (model) => set({ defaultClaudeCodeModel: model }),
+			setDefaultClaudeCodeModel: (model) =>
+				set((state) => ({
+					defaultClaudeCodeModel: model,
+					disabledModels: allowModel(state.disabledModels, 'claude', model),
+				})),
 			setDaemonDrivenWorkspaceSetupEnabled: (enabled) => set({ daemonDrivenWorkspaceSetupEnabled: enabled }),
 			setPreferBatchQueueDelivery: (enabled) => set({ preferBatchQueueDelivery: enabled }),
 			setShowTaskPhaseLabels: (show) => set({ showTaskPhaseLabels: show }),
@@ -794,7 +805,11 @@ export const useSettingsStore = create<SettingsState>()(
 			setDefaultCodelayerProvider: (provider) => set({ defaultCodelayerProvider: provider }),
 			setDefaultCodelayerAnthropicModel: (model) => set({ defaultCodelayerAnthropicModel: model }),
 			setDefaultCodelayerCopilotModel: (model) => set({ defaultCodelayerCopilotModel: model }),
-			setDefaultCodelayerCodexModel: (model) => set({ defaultCodelayerCodexModel: model }),
+			setDefaultCodelayerCodexModel: (model) =>
+				set((state) => ({
+					defaultCodelayerCodexModel: model,
+					disabledModels: allowModel(state.disabledModels, 'codex', model),
+				})),
 			setDefaultCodelayerXaiModel: (model) => set({ defaultCodelayerXaiModel: model }),
 			setDefaultCodelayerFirepassModel: (model) => set({ defaultCodelayerFirepassModel: model }),
 			setCodingAgentSetupAcknowledged: (hostId, variant, acknowledged) =>
@@ -827,6 +842,14 @@ export const useSettingsStore = create<SettingsState>()(
 			setDefaultCodelayerCodexEffort: (value) => set({ defaultCodelayerCodexEffort: value }),
 			setDefaultClaudeCodeFastMode: (value) => set({ defaultClaudeCodeFastMode: value }),
 			setDefaultCodelayerCodexFastMode: (value) => set({ defaultCodelayerCodexFastMode: value }),
+			setDisabledModels: (group, models) =>
+				set((state) => ({
+					disabledModels: allowModel(
+						{ ...state.disabledModels, [group]: [...models] },
+						group,
+						group === 'claude' ? state.defaultClaudeCodeModel : state.defaultCodelayerCodexModel,
+					),
+				})),
 			setConfirmBeforeInterruptingSubAgents: (value) => set({ confirmBeforeInterruptingSubAgents: value }),
 			setConfirmBeforeDeletingArtifacts: (value) => set({ confirmBeforeDeletingArtifacts: value }),
 			setMultiplayerPromptingLastDuration: (value) => set({ multiplayerPromptingLastDuration: value }),
@@ -962,6 +985,7 @@ export const useSettingsStore = create<SettingsState>()(
 				defaultCodelayerCodexEffort: state.defaultCodelayerCodexEffort,
 				defaultClaudeCodeFastMode: state.defaultClaudeCodeFastMode,
 				defaultCodelayerCodexFastMode: state.defaultCodelayerCodexFastMode,
+				disabledModels: state.disabledModels,
 				confirmBeforeInterruptingSubAgents: state.confirmBeforeInterruptingSubAgents,
 				confirmBeforeDeletingArtifacts: state.confirmBeforeDeletingArtifacts,
 				multiplayerPromptingLastDuration: state.multiplayerPromptingLastDuration,

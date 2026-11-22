@@ -36,6 +36,7 @@ import { useKeybindingDisplays } from '@/hooks/useKeybindingDisplays'
 import type { useSessionActions } from '@/hooks/useSessionActions'
 import type { useTaskSettings } from '@/hooks/useTaskSettings'
 import { shortcutKeycaps } from '@/hotkeysCatalog'
+import { filterAllowedModelOptions } from '@/lib/allowed-models'
 import {
 	AUTO_ADVANCE_FIELD_TO_SETTINGS_KEY,
 	AUTO_ADVANCE_TRANSITIONS,
@@ -224,6 +225,7 @@ export function useMobileSessionControls({
 } {
 	const navigate = useNavigate()
 	const defaultModel = useSettingsStore((state) => state.defaultModel)
+	const disabledModels = useSettingsStore((state) => state.disabledModels)
 	const showSessionCosts = useSettingsStore((state) => state.showSessionCosts)
 	const contextWarningShown = useSettingsStore((state) => isContextWarningShown(state, Date.now()))
 	const hideContextWarning = useSettingsStore((state) => state.hideContextWarning)
@@ -290,10 +292,13 @@ export function useMobileSessionControls({
 	const sessionProvider = session?.provider as ProviderOption | null | undefined
 
 	const modelOptions = useMemo<MobileModelOption[]>(() => {
-		const filteredOptions = models.optionsFor({ agent: codingAgent, provider: sessionProvider })
+		const selection = { agent: codingAgent, provider: sessionProvider }
+		const filteredOptions = filterAllowedModelOptions(models.optionsFor(selection), selection, disabledModels, [
+			session?.model,
+		])
 		const options = filteredOptions.length > 0 ? filteredOptions : MODEL_OPTIONS
 		return options.map((option) => ({ value: option.value, label: option.label }))
-	}, [models, codingAgent, sessionProvider])
+	}, [models, codingAgent, sessionProvider, disabledModels, session?.model])
 
 	const selectedModel = useMemo(
 		() => resolveMobileModelValue(session?.model ?? defaultModel, models, codingAgent, sessionProvider),

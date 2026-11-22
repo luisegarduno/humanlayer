@@ -74,6 +74,7 @@ import { useViewportFileDrop } from '@/hooks/useViewportFileDrop'
 import { formatShortcut, resolveKeybindingDisplay } from '@/hotkeysCatalog'
 import { validateDirectoryExists } from '@/integrations/desktop/filesystem'
 import { captureException } from '@/integrations/sentry/sentry'
+import { filterAllowedModelOptions } from '@/lib/allowed-models'
 import { getCodelayerProviderForLaunch } from '@/lib/auto-advance'
 import { isAttachedSessionsOnly } from '@/lib/daemon-version'
 import { resolveEffectiveDraftWorkingDirectory } from '@/lib/draft-working-directory'
@@ -510,6 +511,7 @@ export function DraftLauncher({
 	const settingsDefaultCodelayerCodexModel = useSettingsStore((s) => s.defaultCodelayerCodexModel)
 	const settingsDefaultCodelayerXaiModel = useSettingsStore((s) => s.defaultCodelayerXaiModel)
 	const useFoldCodingAgent = useSettingsStore((s) => s.useFoldCodingAgent)
+	const disabledModels = useSettingsStore((s) => s.disabledModels)
 	const settingsDefaultClaudeCodeEffort = useSettingsStore((s) => s.defaultClaudeCodeEffort)
 	const settingsDefaultCodelayerAnthropicEffort = useSettingsStore((s) => s.defaultCodelayerAnthropicEffort)
 	const settingsDefaultCodelayerCodexEffort = useSettingsStore((s) => s.defaultCodelayerCodexEffort)
@@ -1899,10 +1901,12 @@ export function DraftLauncher({
 						agentOptions={draftAgentOptions}
 						onAgentProviderChange={handleAgentProviderChange}
 						model={form.watch('model') as ModelOption}
-						modelOptions={models.optionsFor({
-							agent: availableCodingAgent,
-							provider: form.watch('provider'),
-						})}
+						modelOptions={filterAllowedModelOptions(
+							models.optionsFor({ agent: availableCodingAgent, provider: form.watch('provider') }),
+							{ agent: availableCodingAgent, provider: form.watch('provider') },
+							disabledModels,
+							[form.watch('model')],
+						)}
 						onModelChange={(value) => {
 							const agent = form.getValues('codingAgent')
 							const provider = form.getValues('provider')
