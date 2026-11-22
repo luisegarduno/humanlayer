@@ -9,6 +9,11 @@ import {
 	IterateInNewSessionButton,
 	QueueSplitButton,
 } from '@humanlayer/ui/components/action-buttons'
+import {
+	AGENT_PICKER_MENU_ITEM_CLASS,
+	AGENT_PICKER_MENU_LABEL_CLASS,
+	AgentPickerTrigger,
+} from '@humanlayer/ui/components/agent-picker'
 import { Button } from '@humanlayer/ui/components/button'
 import { Checkbox } from '@humanlayer/ui/components/checkbox'
 import { getCodingAgentLabel } from '@humanlayer/ui/components/coding-agent-badge'
@@ -16,6 +21,7 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
@@ -41,7 +47,7 @@ import { cn } from '@humanlayer/ui/lib/utils'
 import { eq, useLiveQuery } from '@tanstack/react-db'
 import { useNavigate } from '@tanstack/react-router'
 import type { Content } from '@tiptap/core'
-import { ArrowLeftRight, ArrowRight, Loader2, MessageCircleX, OctagonX, Pencil, Send, Split } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Loader2, MessageCircleX, OctagonX, Send, Split } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { uuidv7 } from 'uuidv7'
@@ -1104,12 +1110,6 @@ export function ContinueSessionInputPure({
 		[canEditPrompt, isHostOffline, isRunning, hasText, onQueue, onInterrupt, handleInterruptAndSend],
 	)
 
-	const handleSelectorTriggerKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
-		if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
-			e.stopPropagation()
-		}
-	}, [])
-
 	const handleModelSelectorOpenChange = useCallback(
 		(open: boolean) => {
 			if (open && (!canEditPrompt || isAgentSettingsLocked)) return
@@ -1221,26 +1221,16 @@ export function ContinueSessionInputPure({
 							<div>
 								<DropdownMenu open={modelSelectorOpen} onOpenChange={handleModelSelectorOpenChange}>
 									<DropdownMenuTrigger asChild disabled={isModelSelectorDisabled}>
-										<Button
-											variant="outline"
-											size="sm"
-											className={cn(
-												'h-6 px-2 py-0 text-xs font-mono uppercase tracking-wider',
-												'border-muted-foreground/20 transition-colors duration-200',
-												isModelSelectorDisabled
-													? 'cursor-not-allowed opacity-50'
-													: 'hover:border-muted-foreground/40 hover:text-primary hover:bg-primary/10',
-											)}
-											disabled={isModelSelectorDisabled}
-											onKeyDown={handleSelectorTriggerKeyDown}
-										>
-											{models.labelOf({ agent: codingAgent, provider, model })}
-											{!isModelSelectorDisabled && (
-												<Pencil className="h-3 w-3 ml-1.5 opacity-50" />
-											)}
-										</Button>
+										<AgentPickerTrigger aria-label="Model" disabled={isModelSelectorDisabled}>
+											<span className="truncate">
+												{models.labelOf({ agent: codingAgent, provider, model })}
+											</span>
+										</AgentPickerTrigger>
 									</DropdownMenuTrigger>
-									<DropdownMenuContent align="start" className="min-w-[120px]">
+									<DropdownMenuContent aria-label="Model" align="start" className="w-56">
+										<DropdownMenuLabel className={AGENT_PICKER_MENU_LABEL_CLASS}>
+											Model
+										</DropdownMenuLabel>
 										<DropdownMenuRadioGroup
 											value={model}
 											onValueChange={(value) => handleModelChange(value as ModelType)}
@@ -1249,7 +1239,7 @@ export function ContinueSessionInputPure({
 												<DropdownMenuRadioItem
 													key={option.value}
 													value={option.value}
-													className="font-mono uppercase text-xs tracking-wider"
+													className={AGENT_PICKER_MENU_ITEM_CLASS}
 												>
 													{option.label}
 												</DropdownMenuRadioItem>
@@ -1279,6 +1269,8 @@ export function ContinueSessionInputPure({
 						<EffortSelector
 							effort={sessionEffort}
 							levels={effortCapability.levels}
+							defaultEffort={modelCapabilities.defaultEffort}
+							contentAlign="start"
 							onEffortChange={handleEffortChange}
 							selectorOpen={canEditPrompt && effortSelectorOpen}
 							onSelectorOpenChange={setEffortSelectorOpen}
