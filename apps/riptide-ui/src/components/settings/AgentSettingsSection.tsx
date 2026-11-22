@@ -19,7 +19,7 @@ import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
 import { FastModeWarningDialog } from '@/components/FastModeWarningDialog'
-import { AllowedModelsDialog } from '@/components/settings/AllowedModelsDialog'
+import { WiredAllowedModelsDialog } from '@/components/settings/AllowedModelsDialog'
 import { useAnyHostModelRegistry } from '@/hooks/live-queries/use-model-registry'
 import { type AgentType, type ModelType, useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useFastModeToggleGuard } from '@/hooks/useFastModeToggleGuard'
@@ -415,7 +415,7 @@ export function AgentSettingsSection() {
 				)}
 			</div>
 			{allowedModelsGroup && (
-				<AllowedModelsDialog
+				<WiredAllowedModelsDialog
 					agentLabel={allowedModelsGroup === 'claude' ? 'Claude Code' : 'Codex'}
 					options={allowedModelsGroup === 'claude' ? claudeCodeModelOptions : codexModelOptions}
 					defaultModel={allowedModelsGroup === 'claude' ? defaultClaudeCodeModel : defaultCodelayerCodexModel}
