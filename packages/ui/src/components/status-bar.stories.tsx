@@ -89,6 +89,7 @@ const StatusBarWithEffortWrapper = ({ initialModel = 'claude-sonnet-5' as ModelO
       effort={effort}
       onEffortChange={setEffort}
       effortCapability={effortCapability}
+      defaultEffort={getDefaultEffort('claude', 'anthropic', model)}
       fastMode={fastMode}
       onFastModeChange={setFastMode}
       fastModeCapability={fastModeCapability}
@@ -156,6 +157,7 @@ export const WithEffortOpus47Full: Story = {
       effort="xhigh"
       onEffortChange={() => {}}
       effortCapability={{ supported: true, levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-opus-4-7'] ?? [] }}
+      defaultEffort={getDefaultEffort('claude', 'anthropic', 'claude-opus-4-7')}
       fastMode={false}
       onFastModeChange={() => {}}
       fastModeCapability={{ supported: true }}
@@ -173,6 +175,7 @@ export const WithEffortSonnet5Full: Story = {
       effort="xhigh"
       onEffortChange={() => {}}
       effortCapability={{ supported: true, levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-sonnet-5'] ?? [] }}
+      defaultEffort={getDefaultEffort('claude', 'anthropic', 'claude-sonnet-5')}
       fastMode={false}
       onFastModeChange={() => {}}
       fastModeCapability={{ supported: false }}
@@ -190,6 +193,7 @@ export const WithEffortOpus45BaseOnly: Story = {
       effort="high"
       onEffortChange={() => {}}
       effortCapability={{ supported: true, levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-opus-4-5'] ?? [] }}
+      defaultEffort={getDefaultEffort('claude', 'anthropic', 'claude-opus-4-5')}
       fastMode={false}
       onFastModeChange={() => {}}
       fastModeCapability={{ supported: false }}

@@ -240,6 +240,7 @@ const FormWrapper = ({
         effort={effort}
         onEffortChange={setEffort}
         effortCapability={effortCapability}
+        defaultEffort={getDefaultEffort(agent as CodingAgent, provider, model)}
         effortSelectorOpen={effortSelectorOpen}
         onEffortSelectorOpenChange={setEffortSelectorOpen}
         fastMode={fastMode}

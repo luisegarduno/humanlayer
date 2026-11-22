@@ -17,6 +17,7 @@ export const Opus47Full: Story = {
   args: {
     effort: 'high',
     levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-opus-4-7'],
+    defaultEffort: getDefaultEffort('claude', 'anthropic', 'claude-opus-4-7'),
     onEffortChange: () => {},
   },
 }
@@ -25,6 +26,7 @@ export const Sonnet5Full: Story = {
   args: {
     effort: 'xhigh',
     levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-sonnet-5'],
+    defaultEffort: getDefaultEffort('claude', 'anthropic', 'claude-sonnet-5'),
     onEffortChange: () => {},
   },
 }
@@ -33,6 +35,7 @@ export const Opus45BaseOnly: Story = {
   args: {
     effort: 'high',
     levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-opus-4-5'],
+    defaultEffort: getDefaultEffort('claude', 'anthropic', 'claude-opus-4-5'),
     onEffortChange: () => {},
   },
 }
@@ -41,6 +44,7 @@ export const Disabled: Story = {
   args: {
     effort: 'high',
     levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-opus-4-7'],
+    defaultEffort: getDefaultEffort('claude', 'anthropic', 'claude-opus-4-7'),
     onEffortChange: () => {},
     disabled: true,
   },
@@ -50,6 +54,7 @@ export const NoEffortSelected: Story = {
   args: {
     effort: null,
     levels: CLAUDE_EFFORT_LEVELS_BY_MODEL['claude-opus-4-7'],
+    defaultEffort: getDefaultEffort('claude', 'anthropic', 'claude-opus-4-7'),
     onEffortChange: () => {},
   },
 }
@@ -87,7 +92,12 @@ export const WithModelFallbackToDefault: StoryObj<typeof EffortSelector> = {
             Effort:
           </label>
           {cap.supported ? (
-            <EffortSelector effort={effort} levels={cap.levels} onEffortChange={setEffort} />
+            <EffortSelector
+              effort={effort}
+              levels={cap.levels}
+              defaultEffort={getDefaultEffort('claude', 'anthropic', model)}
+              onEffortChange={setEffort}
+            />
           ) : (
             <span className="text-xs text-muted-foreground font-mono">Not supported for this model</span>
           )}
