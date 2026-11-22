@@ -11,6 +11,7 @@ import {
 } from '@humanlayer/ui/components/dialog'
 import { Field, FieldLabel } from '@humanlayer/ui/components/field'
 import { KeyboardShortcut } from '@humanlayer/ui/components/keyboard-shortcut'
+import { ChevronsUpDown } from 'lucide-react'
 
 export interface AllowedModelOption {
 	readonly value: string
@@ -27,6 +28,33 @@ export interface AllowedModelsDialogPureProps {
 	readonly onToggleModel: (model: string, allowed: boolean) => void
 	readonly onCancel: () => void
 	readonly onSave: () => void
+}
+
+export interface AllowedModelsButtonProps {
+	readonly allowedCount: number
+	readonly totalCount: number
+	readonly onClick: () => void
+}
+
+/**
+ * Opens the allowed models dialog. Styled as a picker trigger, like `UserSelector` and
+ * `GitHubRepositoryPicker`, but with the neutral border of the select beside it so the row reads
+ * as one set of fields.
+ */
+export function AllowedModelsButton({ allowedCount, totalCount, onClick }: AllowedModelsButtonProps) {
+	return (
+		<Button
+			variant="outline"
+			className="group h-9 justify-between gap-2 rounded-md border-input px-3 font-normal normal-case tracking-normal text-foreground shadow-xs hover:bg-input/50 hover:text-foreground dark:bg-input/30"
+			onClick={onClick}
+		>
+			<span>Allowed models</span>
+			<span className="text-muted-foreground">
+				{allowedCount} of {totalCount}
+			</span>
+			<ChevronsUpDown className="size-4 text-muted-foreground opacity-50" />
+		</Button>
+	)
 }
 
 /** Checkboxes for which of an agent's models the prompt-bar model pickers list. */

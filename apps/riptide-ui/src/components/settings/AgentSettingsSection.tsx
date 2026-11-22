@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 
 import { FastModeWarningDialog } from '@/components/FastModeWarningDialog'
 import { WiredAllowedModelsDialog } from '@/components/settings/AllowedModelsDialog'
+import { AllowedModelsButton } from '@/components/settings/AllowedModelsDialogPure'
 import { useAnyHostModelRegistry } from '@/hooks/live-queries/use-model-registry'
 import { type AgentType, type ModelType, useSettingsStore } from '@/hooks/stores/settingsStore'
 import { useFastModeToggleGuard } from '@/hooks/useFastModeToggleGuard'
@@ -58,25 +59,12 @@ function withStoredDefault(
 	return [...options, { value: stored, label: storedLabel }]
 }
 
-function AllowedModelsButton({
-	options,
-	disabledModels,
-	onClick,
-}: {
-	readonly options: ReadonlyArray<{ readonly value: string }>
-	readonly disabledModels: ReadonlyArray<string> | undefined
-	readonly onClick: () => void
-}) {
+function countAllowed(
+	options: ReadonlyArray<{ readonly value: string }>,
+	disabledModels: ReadonlyArray<string> | undefined,
+): number {
 	const hidden = new Set(disabledModels)
-	const allowedCount = options.filter((option) => !hidden.has(option.value)).length
-	return (
-		<Button variant="outline" className="font-normal" onClick={onClick}>
-			Allowed models
-			<span className="text-muted-foreground">
-				{allowedCount} of {options.length}
-			</span>
-		</Button>
-	)
+	return options.filter((option) => !hidden.has(option.value)).length
 }
 
 export function AgentSettingsSection() {
@@ -251,8 +239,8 @@ export function AgentSettingsSection() {
 							</SelectContent>
 						</Select>
 						<AllowedModelsButton
-							options={claudeCodeModelOptions}
-							disabledModels={disabledModels.claude}
+							allowedCount={countAllowed(claudeCodeModelOptions, disabledModels.claude)}
+							totalCount={claudeCodeModelOptions.length}
 							onClick={() => setAllowedModelsGroup('claude')}
 						/>
 					</div>
@@ -338,8 +326,8 @@ export function AgentSettingsSection() {
 								</SelectContent>
 							</Select>
 							<AllowedModelsButton
-								options={codexModelOptions}
-								disabledModels={disabledModels.codex}
+								allowedCount={countAllowed(codexModelOptions, disabledModels.codex)}
+								totalCount={codexModelOptions.length}
 								onClick={() => setAllowedModelsGroup('codex')}
 							/>
 						</div>
