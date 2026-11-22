@@ -7,8 +7,9 @@ import * as ConfigProvider from 'effect/ConfigProvider'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
 import * as Stream from 'effect/Stream'
-import { app, BrowserWindow, MessageChannelMain, nativeTheme, screen, shell } from 'electron'
+import { app, BrowserWindow, Menu, MessageChannelMain, nativeTheme, screen, shell } from 'electron'
 
+import { contextMenuTemplate } from '../window/context-menu'
 import { navigationPolicy, rendererPermissionPolicy } from '../window/window-security'
 import { ElectronPlatformError } from './electron-platform.errors'
 import { ElectronPlatform, type ElectronWindowOptions, type ElectronWindowState } from './electron-platform.service'
@@ -93,6 +94,11 @@ function openElectronWindow(options: ElectronWindowOptions, nativeConfig: Config
 				return { action: 'deny' }
 			})
 			window.webContents.on('will-attach-webview', (event) => event.preventDefault())
+			window.webContents.on('context-menu', (_event, params) => {
+				const template = contextMenuTemplate(params)
+				if (template.length === 0) return
+				Menu.buildFromTemplate(template).popup({ window, x: params.x, y: params.y })
+			})
 			window.webContents.session.setPermissionRequestHandler((webContents, permission, callback, details) =>
 				callback(
 					rendererPermissionPolicy(permission, webContents.getURL(), options.rendererUrl) &&
