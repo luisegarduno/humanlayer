@@ -1,8 +1,14 @@
 import type { DictationModel } from '@humanlayer/riptide-electron-rpc'
 import { useState } from 'react'
 
-import { chooseDictationModel, useDictationModelActions, useDictationStatus } from '@/hooks/useDictation'
-import { SettingRow, SettingsGroup } from '@/minimalist/components/SettingsControls'
+import {
+	chooseDictationModel,
+	saveSpokenSymbolSettings,
+	useDictationModelActions,
+	useDictationStatus,
+	useSpokenSymbolSettings,
+} from '@/hooks/useDictation'
+import { SettingRow, SettingsGroup, Toggle } from '@/minimalist/components/SettingsControls'
 
 function formatSize(bytes: number): string {
 	return bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} GB` : `${Math.round(bytes / 1_000_000)} MB`
@@ -15,6 +21,7 @@ function formatSize(bytes: number): string {
 export function DictationSettings() {
 	const { supported, models, active } = useDictationStatus()
 	const actions = useDictationModelActions()
+	const symbols = useSpokenSymbolSettings()
 	if (!supported) return null
 	return (
 		<div id="dictation">
@@ -28,6 +35,17 @@ export function DictationSettings() {
 						actions={actions}
 					/>
 				))}
+				<SettingRow
+					label="Spoken symbols"
+					description="Say “slash”, “dot”, “comma” or “new line” to type /, ., , or a line break."
+				>
+					<Toggle
+						id="dictation-spoken-symbols"
+						label="Spoken symbols"
+						checked={symbols.enabled}
+						onChange={(enabled) => saveSpokenSymbolSettings({ ...symbols, enabled })}
+					/>
+				</SettingRow>
 			</SettingsGroup>
 			<p className="note">
 				Press the microphone in the message box to dictate. Speech is transcribed on this device, and the model

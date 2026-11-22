@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { createEditorDraft } from './editor-draft'
+import { createEditorDraft, toEditorContent } from './editor-draft'
 
 const editors: Editor[] = []
 afterEach(() => {
@@ -53,5 +53,17 @@ describe('createEditorDraft', () => {
 		draft.show('hello')
 		expect(editor.getText()).toBe('shared')
 		expect(draft.clear()).toBeNull()
+	})
+})
+
+describe('toEditorContent', () => {
+	it('turns spoken line breaks into hard breaks', () => {
+		const editor = editorWith('<p>Fix the bug.</p>', 13)
+		editor.commands.insertContent(toEditorContent('\nThen test.'))
+		expect(editor.getHTML()).toBe('<p>Fix the bug.<br>Then test.</p>')
+	})
+
+	it('keeps plain text as it is', () => {
+		expect(toEditorContent('hello')).toBe('hello')
 	})
 })

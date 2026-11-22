@@ -5,6 +5,7 @@ import { Label } from '@humanlayer/ui/components/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@humanlayer/ui/components/select'
 import { useState } from 'react'
 
+import { WiredSpokenSymbolsSettings } from '@/components/settings/WiredSpokenSymbolsSettings'
 import {
 	chooseDictationMicrophone,
 	chooseDictationModel,
@@ -46,7 +47,12 @@ export function WiredDictationSettings() {
 					actions={actions}
 				/>
 			))}
-			{installedCount > 0 ? <MicrophoneRow /> : null}
+			{installedCount > 0 ? (
+				<>
+					<MicrophoneRow />
+					<WiredSpokenSymbolsSettings />
+				</>
+			) : null}
 		</>
 	)
 }

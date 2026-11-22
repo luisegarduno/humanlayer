@@ -1,5 +1,7 @@
-import type { Editor } from '@tiptap/core'
+import type { Content, Editor, JSONContent } from '@tiptap/core'
 import type { Transaction } from 'prosemirror-state'
+
+import { ATTACHES_TO_PREVIOUS } from './spoken-symbols'
 
 export interface EditorDraft {
 	/** Shows `text` in place of the previous draft, at the caret where dictation started. */
@@ -12,7 +14,18 @@ export interface EditorDraft {
 /** Adds a space before the text when the position sits right after a word. */
 export function withLeadingSpace(editor: Editor, position: number, text: string): string {
 	const before = position > 1 ? editor.state.doc.textBetween(position - 1, position, '\n', '\n') : ''
-	return before && !/\s/.test(before) ? ` ${text}` : text
+	return before && !/\s/.test(before) && !ATTACHES_TO_PREVIOUS.test(text) ? ` ${text}` : text
+}
+
+/** Dictated text as editor content, with each line break from a spoken "new line" as a hard break. */
+export function toEditorContent(text: string): Content {
+	if (!text.includes('\n')) return text
+	const nodes: JSONContent[] = []
+	text.split('\n').forEach((line, index) => {
+		if (index > 0) nodes.push({ type: 'hardBreak' })
+		if (line) nodes.push({ type: 'text', text: line })
+	})
+	return nodes
 }
 
 /**
