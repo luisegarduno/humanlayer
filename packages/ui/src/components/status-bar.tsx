@@ -180,7 +180,7 @@ export const StatusBar: FC<StatusBarProps> = ({
       {/* Model Selector Dropdown - WUI Style */}
       <DropdownMenu open={modelSelectorOpen} onOpenChange={onModelSelectorOpenChange}>
         <DropdownMenuTrigger asChild disabled={disabled}>
-          <AgentPickerTrigger aria-label="Model" title="Model (Shift+M)" disabled={disabled}>
+          <AgentPickerTrigger aria-label="Model" tooltip="Model" tooltipShortcut="Shift+M" disabled={disabled}>
             <span className="truncate">{modelLabel(model, filteredModels)}</span>
           </AgentPickerTrigger>
         </DropdownMenuTrigger>

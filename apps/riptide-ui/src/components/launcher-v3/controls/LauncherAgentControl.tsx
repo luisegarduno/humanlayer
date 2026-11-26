@@ -81,7 +81,7 @@ export function LauncherAgentControl({
 		<div className="flex items-center gap-1">
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<AgentPickerTrigger aria-label="Agent" title="Agent (Shift+A)" disabled={disabled} onBlur={onBlur}>
+					<AgentPickerTrigger aria-label="Agent" tooltip="Agent" disabled={disabled} onBlur={onBlur}>
 						<span className="truncate">{selectedAgent?.agentLabel ?? agent}</span>
 					</AgentPickerTrigger>
 				</DropdownMenuTrigger>
@@ -112,12 +112,7 @@ export function LauncherAgentControl({
 			{models.length > 0 && (
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<AgentPickerTrigger
-							aria-label="Model"
-							title="Model (Shift+M)"
-							disabled={disabled}
-							onBlur={onBlur}
-						>
+						<AgentPickerTrigger aria-label="Model" tooltip="Model" disabled={disabled} onBlur={onBlur}>
 							<span className="truncate">{selectedModel?.label ?? model}</span>
 						</AgentPickerTrigger>
 					</DropdownMenuTrigger>
@@ -150,7 +145,7 @@ export function LauncherAgentControl({
 					onEffortChange={(nextEffort) =>
 						onSelectAgentSettings({ agent, provider, model, effort: nextEffort })
 					}
-					title="Reasoning effort (Shift+E)"
+					tooltip="Reasoning effort"
 					disabled={disabled}
 					onBlur={onBlur}
 				/>
