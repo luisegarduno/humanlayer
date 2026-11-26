@@ -2,6 +2,8 @@ import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 
+import { KeyboardShortcut } from '@humanlayer/ui/components/keyboard-shortcut'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@humanlayer/ui/components/tooltip'
 import { cn } from '@humanlayer/ui/lib/utils'
 
 const buttonVariants = cva(
@@ -38,20 +40,28 @@ const buttonVariants = cva(
   },
 )
 
+type ButtonProps = React.ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+    /** Hover text in the shared tooltip. Use instead of `title`. */
+    tooltip?: string
+    /** Keycap after the tooltip text, already in the platform's form, e.g. `Shift+M`. */
+    tooltipShortcut?: string
+  }
+
 function Button({
   className,
   variant,
   size,
   asChild = false,
   type,
+  tooltip,
+  tooltipShortcut,
   ...props
-}: React.ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
+}: ButtonProps) {
   const Comp = asChild ? Slot : 'button'
 
-  return (
+  const button = (
     <Comp
       data-slot="button"
       // Native buttons default to type="submit" inside forms, which makes any
@@ -61,6 +71,60 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
+  )
+
+  if (!tooltip) return button
+
+  return (
+    <ButtonTooltip label={tooltip} shortcut={tooltipShortcut} expanded={props['aria-expanded']}>
+      {button}
+    </ButtonTooltip>
+  )
+}
+
+// Menu triggers show their tooltip on hover only. Radix menus return focus to
+// their trigger when they close, and a tooltip that opened on that focus would
+// pop back up after every selection or Escape.
+const preventTooltipOnFocus = (event: React.FocusEvent) => event.preventDefault()
+
+/**
+ * The shared tooltip around a `Button`. It sits inside any menu trigger wrapping
+ * the button: Slot lets the child's props win, so the `<button>` keeps the
+ * menu's `data-state` (the picker's open highlight) and its own `data-slot`.
+ */
+function ButtonTooltip({
+  label,
+  shortcut,
+  expanded,
+  children,
+}: {
+  label: string
+  shortcut: string | undefined
+  /** `aria-expanded` from a DropdownMenuTrigger or PopoverTrigger; undefined on plain buttons. */
+  expanded: React.AriaAttributes['aria-expanded']
+  children: React.ReactElement
+}) {
+  const [hovered, setHovered] = React.useState(false)
+  const opensMenu = expanded !== undefined
+  const menuOpen = expanded === true || expanded === 'true'
+
+  // Opening the menu ends the hover. Radix only reports a close when its
+  // controlled `open` was true, and the menu has already hidden the tooltip by
+  // then, so without this reset the tooltip would return when the menu closes.
+  if (menuOpen && hovered) setHovered(false)
+
+  return (
+    <Tooltip open={hovered && !menuOpen} onOpenChange={setHovered}>
+      <TooltipTrigger asChild onFocus={opensMenu ? preventTooltipOnFocus : undefined}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>
+        <p className="flex items-center gap-1">
+          {label}
+          {shortcut ? <KeyboardShortcut>{shortcut}</KeyboardShortcut> : null}
+        </p>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 

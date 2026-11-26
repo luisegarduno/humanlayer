@@ -26,8 +26,10 @@ export interface EffortSelectorProps {
   contentAlign?: ComponentProps<typeof DropdownMenuContent>['align']
   disabled?: boolean
   onBlur?: () => void
-  /** Trigger tooltip; include the hotkey where one exists. */
-  title?: string
+  /** Trigger tooltip text. */
+  tooltip?: string
+  /** Keycap in the trigger tooltip; pass only where the hotkey works. */
+  tooltipShortcut?: string
 }
 
 /** Reasoning effort picker: signal-bar meter trigger with a chevron, and a menu of levels. */
@@ -42,14 +44,16 @@ export function EffortSelector({
   contentAlign = 'end',
   disabled,
   onBlur,
-  title = 'Reasoning effort',
+  tooltip = 'Reasoning effort',
+  tooltipShortcut,
 }: EffortSelectorProps) {
   return (
     <DropdownMenu open={selectorOpen} onOpenChange={onSelectorOpenChange}>
       <DropdownMenuTrigger asChild disabled={disabled}>
         <AgentPickerTrigger
           aria-label="Reasoning effort"
-          title={title}
+          tooltip={tooltip}
+          tooltipShortcut={tooltipShortcut}
           disabled={disabled}
           onBlur={onBlur}
         >
