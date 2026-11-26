@@ -164,7 +164,8 @@ async function getActiveUsersChartData({ context, input }: ActiveUsersChartHandl
 	const endMonday = getMonday(endDate)
 	const weekStarts: string[] = []
 	const weekIndex = new Map<string, number>()
-	for (let d = new Date(startMonday); d <= endMonday; d.setDate(d.getDate() + 7)) {
+	// Step in UTC, like getMonday. Local setDate drifts an hour across DST and loses weeks.
+	for (let d = new Date(startMonday); d <= endMonday; d.setUTCDate(d.getUTCDate() + 7)) {
 		const weekStr = formatDate(d, 0)
 		weekIndex.set(weekStr, weekStarts.length)
 		weekStarts.push(weekStr)
