@@ -16,7 +16,7 @@ import { useTaskArtifactsPrefetch } from '@/hooks/live-queries/useTaskArtifactsP
 import { useSessionSidebarState } from '@/hooks/session-detail/useSessionSidebarState'
 import { useArtifactViewerStore } from '@/hooks/stores/artifactViewerStore'
 import {
-	isValidRightSidebarSizePercent,
+	isValidCurrentRightSidebarSizePercent,
 	type RightSidebarMode,
 	useRightSidebarSizeStore,
 } from '@/hooks/stores/rightSidebarSizeStore'
@@ -132,7 +132,7 @@ export function useSessionArtifactPanel({
 	const handleRightSidebarResize = useCallback(
 		(sizePercent: number) => {
 			if (isApplyingStoredSidebarSizeRef.current) return
-			if (sizePercent !== 0 && !isValidRightSidebarSizePercent(sizePercent)) return
+			if (!isValidCurrentRightSidebarSizePercent(sizePercent)) return
 			setCurrentRightSidebarSizeForMode(rightSidebarMode, sizePercent)
 		},
 		[rightSidebarMode, setCurrentRightSidebarSizeForMode],

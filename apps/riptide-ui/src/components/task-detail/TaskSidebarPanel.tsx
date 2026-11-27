@@ -30,6 +30,7 @@ import {
 	useGitHubPanelFailingChecks,
 	useGitHubPanelStore,
 } from '@/hooks/stores/githubPanelStore'
+import { MIN_RIGHT_SIDEBAR_SIZE_PERCENT } from '@/hooks/stores/rightSidebarSizeStore'
 import { useSettingsStore } from '@/hooks/stores/settingsStore'
 import type { useTaskArtifactPanel } from '@/hooks/task-detail/useTaskArtifactPanel'
 import { useTaskAutoAdvanceToggles } from '@/hooks/task-detail/useTaskAutoAdvanceToggles'
@@ -265,6 +266,7 @@ function TaskSidebarPanelForTask({
 			<ResizablePanel
 				id="sidebar"
 				defaultSize="20%"
+				minSize={`${MIN_RIGHT_SIDEBAR_SIZE_PERCENT}%`}
 				collapsible
 				collapsedSize={0}
 				panelRef={artifactPanel.sidebarPanelRef}

@@ -11,6 +11,7 @@ import { SidebarWidgetHeaderStrip } from '@/components/sidebar-widget/SidebarWid
 import { WiredSidebarWidget } from '@/components/sidebar-widget/WiredSidebarWidget'
 import { WiredSessionHostControl } from '@/components/WiredSessionHostControl'
 import { HOTKEY_SCOPES } from '@/hooks/hotkeys/scopes'
+import { MIN_RIGHT_SIDEBAR_SIZE_PERCENT } from '@/hooks/stores/rightSidebarSizeStore'
 import { useMountEffect } from '@/hooks/useMountEffect'
 
 /**
@@ -42,6 +43,7 @@ export function SessionSidebarPanel({ pendingFullscreenArtifactId }: { pendingFu
 			<ResizablePanel
 				id="sidebar"
 				defaultSize="20%"
+				minSize={`${MIN_RIGHT_SIDEBAR_SIZE_PERCENT}%`}
 				collapsible
 				collapsedSize={0}
 				panelRef={artifactPanel.sidebarPanelRef}
