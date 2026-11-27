@@ -5,7 +5,6 @@ import {
 	DEFAULT_NORMAL_RIGHT_SIDEBAR_SIZE_PERCENT,
 	getRightSidebarSizeForMode,
 	isValidCurrentRightSidebarSizePercent,
-	isValidRightSidebarSizePercent,
 	useRightSidebarSizeStore,
 } from '../rightSidebarSizeStore'
 
@@ -45,6 +44,26 @@ describe('rightSidebarSizeStore', () => {
 		expect(useRightSidebarSizeStore.getState().artifactSizePercent).toBe(50)
 	})
 
+	test('records a sliver report as collapsed and keeps both mode widths', () => {
+		useRightSidebarSizeStore.setState({ currentSizePercent: 50, normalSizePercent: 24, artifactSizePercent: 50 })
+
+		useRightSidebarSizeStore.getState().setCurrentSizeForMode('artifact', 0.049)
+
+		expect(useRightSidebarSizeStore.getState().currentSizePercent).toBe(0)
+		expect(useRightSidebarSizeStore.getState().normalSizePercent).toBe(24)
+		expect(useRightSidebarSizeStore.getState().artifactSizePercent).toBe(50)
+	})
+
+	test('keeps a panel resting at minSize open when its rounded width reads just under 10%', () => {
+		useRightSidebarSizeStore.setState({ currentSizePercent: 50, normalSizePercent: 24, artifactSizePercent: 50 })
+
+		useRightSidebarSizeStore.getState().setCurrentSizeForMode('artifact', 9.98)
+
+		expect(useRightSidebarSizeStore.getState().currentSizePercent).toBe(9.98)
+		expect(useRightSidebarSizeStore.getState().normalSizePercent).toBe(24)
+		expect(useRightSidebarSizeStore.getState().artifactSizePercent).toBe(9.98)
+	})
+
 	test('ignores invalid persisted resize values', () => {
 		useRightSidebarSizeStore.setState({ currentSizePercent: 20, normalSizePercent: 20, artifactSizePercent: 50 })
 
@@ -60,8 +79,6 @@ describe('rightSidebarSizeStore', () => {
 
 		expect(getRightSidebarSizeForMode(state, 'normal')).toBe(28)
 		expect(getRightSidebarSizeForMode(state, 'artifact')).toBe(52)
-		expect(isValidRightSidebarSizePercent(28)).toBe(true)
-		expect(isValidRightSidebarSizePercent(0)).toBe(false)
 		expect(isValidCurrentRightSidebarSizePercent(0)).toBe(true)
 		expect(isValidCurrentRightSidebarSizePercent(-1)).toBe(false)
 	})

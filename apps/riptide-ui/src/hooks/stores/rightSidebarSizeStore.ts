@@ -7,6 +7,9 @@ export type RightSidebarMode = 'normal' | 'artifact'
 
 export const DEFAULT_NORMAL_RIGHT_SIDEBAR_SIZE_PERCENT = 20
 export const DEFAULT_ARTIFACT_RIGHT_SIDEBAR_SIZE_PERCENT = 50
+export const MIN_RIGHT_SIDEBAR_SIZE_PERCENT = 10
+// react-resizable-panels snaps a collapsible panel closed below halfway between collapsedSize (0) and minSize.
+const RIGHT_SIDEBAR_COLLAPSE_THRESHOLD_PERCENT = MIN_RIGHT_SIDEBAR_SIZE_PERCENT / 2
 interface RightSidebarSizeState {
 	currentSizePercent: number
 	normalSizePercent: number
@@ -19,10 +22,6 @@ const noopStorage: StateStorage = {
 	getItem: () => null,
 	setItem: () => {},
 	removeItem: () => {},
-}
-
-export function isValidRightSidebarSizePercent(percent: number): boolean {
-	return Number.isFinite(percent) && percent > 0
 }
 
 export function isValidCurrentRightSidebarSizePercent(percent: number): boolean {
@@ -46,7 +45,8 @@ export const useRightSidebarSizeStore = create<RightSidebarSizeState>()(
 				if (!isValidCurrentRightSidebarSizePercent(percent)) return
 
 				set((state) => {
-					if (percent === 0) return { currentSizePercent: 0 }
+					// A sliver is a closed sidebar: record it as collapsed and keep the last usable mode widths.
+					if (percent < RIGHT_SIDEBAR_COLLAPSE_THRESHOLD_PERCENT) return { currentSizePercent: 0 }
 
 					const current = getRightSidebarSizeForMode(state, mode)
 					if (Math.abs(current - percent) < 0.1 && Math.abs(state.currentSizePercent - percent) < 0.1) {
