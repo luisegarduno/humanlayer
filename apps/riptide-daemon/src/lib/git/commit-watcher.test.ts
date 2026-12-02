@@ -260,7 +260,7 @@ describe.skipIf(!gitAvailable)('startCommitWatcher (integration)', () => {
 		}
 	})
 
-	test('attributes commits created by a Fold Bash subprocess through the shared watcher', async () => {
+	test('records a Fold Bash commit without stamping a session trailer on it', async () => {
 		const dir = await makeRepo()
 		const fake = makeFakeServices()
 		const sessionId = '01900000-0000-7000-8000-000000000010'
@@ -288,8 +288,11 @@ describe.skipIf(!gitAvailable)('startCommitWatcher (integration)', () => {
 			const foldCommitSha = (await git(dir, ['rev-parse', 'HEAD'])).stdout.trim()
 			await until(() => fake.recordedShas.has(foldCommitSha), 'Fold commit recorded')
 			const observed = fake.observed.find((candidate) => candidate.sha === foldCommitSha)
-			expect(observed?.attributionMethod).toBe('confirmed')
-			expect(observed?.attributedSessionId).toBe(sessionId)
+			// This build never stamps the HumanLayer-Session trailer, so a commit whose lines the
+			// agent did not journal falls through to `human`.
+			const body = (await git(dir, ['show', '-s', '--format=%b', foldCommitSha])).stdout
+			expect(body).not.toMatch(/HumanLayer-Session/i)
+			expect(observed?.attributionMethod).toBe('human')
 		} finally {
 			watcher?.stop()
 			await removeAuthorshipJournal(sessionId)

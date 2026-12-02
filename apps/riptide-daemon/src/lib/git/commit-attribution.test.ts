@@ -4,12 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-import {
-	commitReportsSession,
-	parseSessionFromTrailer,
-	sessionCommitUrl,
-	useHermeticGitConfig,
-} from '@humanlayer/git-attribution/testing'
+import { parseSessionFromTrailer, useHermeticGitConfig } from '@humanlayer/git-attribution/testing'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { orgTelemetryCache } from '@/lib/org-telemetry-settings'
@@ -43,10 +38,6 @@ const fileExists = (path: string) =>
 const git = (cwd: string, args: string[], env?: NodeJS.ProcessEnv) =>
 	sh('git', args, { cwd, env: env ?? process.env }).then((r) => r.stdout.trim())
 
-// Both origins are pinned in vitest.config.ts, so the assertions below hold whatever the
-// developer's env carries — and the two stay distinguishable.
-const APP_ORIGIN = 'https://app.vitest.test'
-const CLOUD_ORIGIN = 'https://cloud.vitest.test'
 const SESSION_ID = '018f9c2e-7a3b-7c1d-9e2f-3a4b5c6d7e8f'
 
 const tempDirs: string[] = []
@@ -95,101 +86,26 @@ describe('daemon commit attribution (env-hosted hooks)', () => {
 		expect(isCommitAttributionEnabled()).toBe(false)
 	})
 
-	it('arms with session env + env-scoped git config; the repo itself is untouched', async () => {
+	it('hands back only the session id: no trailer URL, no hook env, repo untouched', async () => {
 		const repo = await makeRepo()
 
 		const attrEnv = await commitAttributionEnv(SESSION_ID, { cwd: repo })
 
-		expect(attrEnv.HUMANLAYER_SESSION_ID).toBe(SESSION_ID)
-		// The trailer deep-links into riptide-ui, the only host where /sessions/<id> resolves.
-		expect(attrEnv.HUMANLAYER_SESSION_URL).toBe(sessionCommitUrl(APP_ORIGIN, SESSION_ID))
-		expect(attrEnv.HUMANLAYER_SESSION_URL).not.toContain(CLOUD_ORIGIN)
-		// The stamper is env-hosted: git config entries reference OUR state dir (mode depends on
-		// the installed git's capability — hooksPath shadowing or additive config hooks).
-		expect(attrEnv.GIT_CONFIG_COUNT).toBeDefined()
-		expect(attrEnv.GIT_CONFIG_KEY_0).toMatch(/^(core\.hooksPath|hook\.humanlayer-attribution\.event)$/)
-		// The PATH-shim era is over, and NOTHING is written into the user's repository.
-		expect(attrEnv.PATH).toBeUndefined()
+		expect(attrEnv).toEqual({ HUMANLAYER_SESSION_ID: SESSION_ID })
 		expect(await fileExists(join(repo, '.git', 'hooks', 'prepare-commit-msg'))).toBe(false)
-		// The identity trio is complete: the stamper needs nothing beyond this env.
-		expect(attrEnv.HUMANLAYER_SESSION_EXPIRES).toMatch(/^\d+$/)
-		expect(Number(attrEnv.HUMANLAYER_SESSION_EXPIRES) * 1000).toBeGreaterThan(Date.now())
 	})
 
-	it('stamps the trailer on the agent commit only; author, committer, and signing all untouched', async () => {
+	it('never stamps a HumanLayer-Session trailer on an agent commit', async () => {
 		const repo = await makeRepo()
 		const attrEnv = await commitAttributionEnv(SESSION_ID, { cwd: repo })
 		const agentEnv = { ...process.env, ...attrEnv }
 
-		// (1) HUMAN commit — plain git, none of the attribution env => no trailer.
-		await writeFile(join(repo, 'human.txt'), 'human work\n')
-		await git(repo, ['add', '.'])
-		await git(repo, ['commit', '-q', '-m', 'human: unrelated'])
-		const humanSha = await git(repo, ['rev-parse', 'HEAD'])
-
-		// (2) AGENT commit — the process env carries the session identity => stamped.
 		await writeFile(join(repo, 'agent.txt'), 'agent work\n')
 		await git(repo, ['add', '.'], agentEnv)
 		await git(repo, ['commit', '-q', '-m', 'agent: did the thing'], agentEnv)
-		const agentSha = await git(repo, ['rev-parse', 'HEAD'], agentEnv)
 
-		expect(commitReportsSession(await bodyOf(repo, agentSha, agentEnv), SESSION_ID)).toBe(true)
-		expect(commitReportsSession(await bodyOf(repo, humanSha), SESSION_ID)).toBe(false)
-		expect(parseSessionFromTrailer(await bodyOf(repo, agentSha, agentEnv))).toBe(SESSION_ID)
-
-		// The human stays BOTH author and committer on the agent commit — only the trailer marks it.
-		const idents = await git(repo, ['show', '-s', '--format=%an|%ae|%cn|%ce', agentSha], agentEnv)
-		expect(idents).toBe('Dev|dev@example.com|Dev|dev@example.com')
-	})
-
-	it('covers commits the old PATH shim could not: a merge commit made by porcelain', async () => {
-		const repo = await makeRepo()
-		const attrEnv = await commitAttributionEnv(SESSION_ID, { cwd: repo })
-		const agentEnv = { ...process.env, ...attrEnv }
-
-		// Build a divergence so the merge is a REAL merge commit (--no-ff on a side branch).
-		await git(repo, ['checkout', '-q', '-b', 'feature'], agentEnv)
-		await writeFile(join(repo, 'feature.txt'), 'feature\n')
-		await git(repo, ['add', '.'], agentEnv)
-		await git(repo, ['commit', '-q', '-m', 'feature work'], agentEnv)
-		await git(repo, ['checkout', '-q', '-'], agentEnv)
-		await git(repo, ['merge', '--no-ff', '-q', '-m', 'merge feature', 'feature'], agentEnv)
-
-		// `git merge` never runs `git commit` (the argv the shim keyed on), but it DOES run the
-		// prepare-commit-msg hook — this is the 5-of-24 ground-truth coverage hole, closed.
 		const body = await bodyOf(repo, 'HEAD', agentEnv)
-		expect(commitReportsSession(body, SESSION_ID)).toBe(true)
-	})
-
-	it('is idempotent across amend: the session trailer is not duplicated', async () => {
-		const repo = await makeRepo()
-		const attrEnv = await commitAttributionEnv(SESSION_ID, { cwd: repo })
-		const agentEnv = { ...process.env, ...attrEnv }
-
-		await writeFile(join(repo, 'a.txt'), 'a\n')
-		await git(repo, ['add', '.'], agentEnv)
-		await git(repo, ['commit', '-q', '-m', 'agent work'], agentEnv)
-		const firstSha = await git(repo, ['rev-parse', 'HEAD'], agentEnv)
-
-		await writeFile(join(repo, 'a.txt'), 'a changed\n')
-		await git(repo, ['add', '.'], agentEnv)
-		await git(repo, ['commit', '-q', '--amend', '--no-edit'], agentEnv)
-		const amendedSha = await git(repo, ['rev-parse', 'HEAD'], agentEnv)
-
-		expect(amendedSha).not.toBe(firstSha)
-		const body = await bodyOf(repo, amendedSha, agentEnv)
-		const trailerLines = body.split('\n').filter((line) => /^HumanLayer-Session:/i.test(line))
-		expect(trailerLines).toHaveLength(1)
-	})
-
-	it('arms husky repos too (env config shadows core.hooksPath) without touching the tracked dir', async () => {
-		const repo = await makeRepo()
-		await git(repo, ['config', 'core.hooksPath', '.husky'])
-
-		const attrEnv = await commitAttributionEnv(SESSION_ID, { cwd: repo })
-
-		expect(attrEnv.HUMANLAYER_SESSION_ID).toBe(SESSION_ID)
-		expect(attrEnv.GIT_CONFIG_COUNT).toBeDefined()
-		expect(await fileExists(join(repo, '.husky', 'prepare-commit-msg'))).toBe(false)
+		expect(body).not.toMatch(/HumanLayer-Session/i)
+		expect(parseSessionFromTrailer(body)).toBeUndefined()
 	})
 })
