@@ -1,15 +1,16 @@
 import * as NodePath from '@effect/platform-node/NodePath'
 import { describe, expect, it } from '@effect/vitest'
-import { EditorAccessError } from '@humanlayer/riptide-electron-rpc'
+import { EditorAccessError, EditorNotInstalledError } from '@humanlayer/riptide-electron-rpc'
 import * as Effect from 'effect/Effect'
 import * as FileSystem from 'effect/FileSystem'
 import * as Layer from 'effect/Layer'
 import * as PlatformError from 'effect/PlatformError'
 import * as Stream from 'effect/Stream'
 
-import { ApplicationLauncher } from '../src/editor/application-launcher.service'
+import { launchCommand } from '../src/editor/application-launcher.layer'
+import { ApplicationLauncher, LaunchApplication } from '../src/editor/application-launcher.service'
 import { EditorService } from '../src/editor/editor-service'
-import { EditorServiceLive } from '../src/editor/editor-service.layer'
+import { makeEditorServiceLive } from '../src/editor/editor-service.layer'
 import { ElectronPlatform } from '../src/platform/electron-platform.service'
 
 const missingPath = (path: string) =>
@@ -46,7 +47,7 @@ const electronPlatform = Layer.succeed(
 
 describe('EditorService', () => {
 	it.effect('opens a file with an installed editor through the launcher service', () => {
-		const launches: Array<{ readonly path: string; readonly applicationName: string | null }> = []
+		const launches: Array<{ readonly path: string; readonly application: LaunchApplication | null }> = []
 		const fileSystem = FileSystem.layerNoop({
 			access: (path) =>
 				path === '/work/file.ts' || path === '/Applications/Cursor.app'
@@ -62,7 +63,7 @@ describe('EditorService', () => {
 					}),
 			}),
 		)
-		const layer = EditorServiceLive.pipe(
+		const layer = makeEditorServiceLive('darwin').pipe(
 			Layer.provide(Layer.mergeAll(fileSystem, NodePath.layer, electronPlatform, launcher)),
 		)
 
@@ -70,12 +71,14 @@ describe('EditorService', () => {
 			const editorService = yield* EditorService
 			yield* editorService.open({ path: '/work/file.ts', editor: 'cursor' })
 
-			expect(launches).toEqual([{ path: '/work/file.ts', applicationName: 'Cursor' }])
+			expect(launches).toEqual([
+				{ path: '/work/file.ts', application: LaunchApplication.MacApplication({ name: 'Cursor' }) },
+			])
 		}).pipe(Effect.provide(layer))
 	})
 
 	it.effect('expands home paths and opens images with the system application', () => {
-		const launches: Array<{ readonly path: string; readonly applicationName: string | null }> = []
+		const launches: Array<{ readonly path: string; readonly application: LaunchApplication | null }> = []
 		const fileSystem = FileSystem.layerNoop({ access: () => Effect.void })
 		const launcher = Layer.succeed(
 			ApplicationLauncher,
@@ -86,7 +89,7 @@ describe('EditorService', () => {
 					}),
 			}),
 		)
-		const layer = EditorServiceLive.pipe(
+		const layer = makeEditorServiceLive('darwin').pipe(
 			Layer.provide(Layer.mergeAll(fileSystem, NodePath.layer, electronPlatform, launcher)),
 		)
 
@@ -94,7 +97,7 @@ describe('EditorService', () => {
 			const editorService = yield* EditorService
 			yield* editorService.open({ path: '~/screenshots/image.png', editor: 'zed' })
 
-			expect(launches).toEqual([{ path: '/Users/test/screenshots/image.png', applicationName: null }])
+			expect(launches).toEqual([{ path: '/Users/test/screenshots/image.png', application: null }])
 		}).pipe(Effect.provide(layer))
 	})
 
@@ -111,7 +114,7 @@ describe('EditorService', () => {
 			ApplicationLauncher,
 			ApplicationLauncher.of({ openPath: () => Effect.die('launcher was not expected') }),
 		)
-		const layer = EditorServiceLive.pipe(
+		const layer = makeEditorServiceLive('darwin').pipe(
 			Layer.provide(Layer.mergeAll(fileSystem, NodePath.layer, electronPlatform, launcher)),
 		)
 
@@ -123,5 +126,117 @@ describe('EditorService', () => {
 				new EditorAccessError({ path: '/work/private.ts', message: permissionFailure.message }),
 			)
 		}).pipe(Effect.provide(layer))
+	})
+
+	const recordingLauncher = () => {
+		const launches: Array<{ readonly path: string; readonly application: LaunchApplication | null }> = []
+		const layer = Layer.succeed(
+			ApplicationLauncher,
+			ApplicationLauncher.of({
+				openPath: (input) =>
+					Effect.sync(() => {
+						launches.push(input)
+					}),
+			}),
+		)
+		return { launches, layer }
+	}
+
+	it.effect('opens VS Code on Linux through the launcher the .deb installs', () => {
+		const launcher = recordingLauncher()
+		const fileSystem = FileSystem.layerNoop({
+			access: (path) =>
+				path === '/home/test/project' || path === '/usr/bin/code'
+					? Effect.void
+					: Effect.fail(missingPath(path)),
+		})
+		const layer = makeEditorServiceLive('linux').pipe(
+			Layer.provide(Layer.mergeAll(fileSystem, NodePath.layer, electronPlatform, launcher.layer)),
+		)
+
+		return Effect.gen(function* () {
+			const editorService = yield* EditorService
+			yield* editorService.open({ path: '/home/test/project', editor: 'code' })
+
+			expect(launcher.launches).toEqual([
+				{ path: '/home/test/project', application: LaunchApplication.Executable({ path: '/usr/bin/code' }) },
+			])
+		}).pipe(Effect.provide(layer))
+	})
+
+	it.effect('falls back to the .deb install directory when /usr/bin/code is missing', () => {
+		const launcher = recordingLauncher()
+		const fileSystem = FileSystem.layerNoop({
+			access: (path) =>
+				path === '/home/test/project' || path === '/usr/share/code/bin/code'
+					? Effect.void
+					: Effect.fail(missingPath(path)),
+		})
+		const layer = makeEditorServiceLive('linux').pipe(
+			Layer.provide(Layer.mergeAll(fileSystem, NodePath.layer, electronPlatform, launcher.layer)),
+		)
+
+		return Effect.gen(function* () {
+			const editorService = yield* EditorService
+			yield* editorService.open({ path: '/home/test/project', editor: 'code' })
+
+			expect(launcher.launches).toEqual([
+				{
+					path: '/home/test/project',
+					application: LaunchApplication.Executable({ path: '/usr/share/code/bin/code' }),
+				},
+			])
+		}).pipe(Effect.provide(layer))
+	})
+
+	it.effect('reports VS Code as not installed on Linux when no launcher exists', () => {
+		const launcher = recordingLauncher()
+		const fileSystem = FileSystem.layerNoop({
+			access: (path) => (path === '/home/test/project' ? Effect.void : Effect.fail(missingPath(path))),
+		})
+		const layer = makeEditorServiceLive('linux').pipe(
+			Layer.provide(Layer.mergeAll(fileSystem, NodePath.layer, electronPlatform, launcher.layer)),
+		)
+
+		return Effect.gen(function* () {
+			const editorService = yield* EditorService
+			const error = yield* Effect.flip(editorService.open({ path: '/home/test/project', editor: 'code' }))
+
+			expect(error).toBeInstanceOf(EditorNotInstalledError)
+			expect(launcher.launches).toEqual([])
+		}).pipe(Effect.provide(layer))
+	})
+})
+
+describe('launchCommand', () => {
+	it('runs an executable launcher with the path as its argument', () => {
+		expect(
+			launchCommand({
+				platform: 'linux',
+				path: '/home/test/project',
+				application: LaunchApplication.Executable({ path: '/usr/bin/code' }),
+			}),
+		).toEqual({ command: '/usr/bin/code', args: ['/home/test/project'] })
+	})
+
+	it('opens the default application with xdg-open on Linux and open on macOS', () => {
+		expect(launchCommand({ platform: 'linux', path: '/tmp/a.png', application: null })).toEqual({
+			command: 'xdg-open',
+			args: ['/tmp/a.png'],
+		})
+		expect(launchCommand({ platform: 'darwin', path: '/tmp/a.png', application: null })).toEqual({
+			command: '/usr/bin/open',
+			args: ['/tmp/a.png'],
+		})
+	})
+
+	it('opens a macOS app bundle by name', () => {
+		expect(
+			launchCommand({
+				platform: 'darwin',
+				path: '/work',
+				application: LaunchApplication.MacApplication({ name: 'Cursor' }),
+			}),
+		).toEqual({ command: '/usr/bin/open', args: ['-a', 'Cursor', '/work'] })
 	})
 })
