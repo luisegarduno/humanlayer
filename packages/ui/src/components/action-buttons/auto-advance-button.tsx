@@ -35,7 +35,7 @@ export function AutoAdvanceButton({ enabled, onToggle, nextStepName }: AutoAdvan
       <TooltipContent>
         <p className="flex items-center gap-1">
           Advance to {nextStepName} when finished{' '}
-          <KeyboardShortcut>⌥+⇧+A</KeyboardShortcut>
+          <KeyboardShortcut>{typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac') ? '⌥+⇧+A' : 'ALT+⇧+A'}</KeyboardShortcut>
         </p>
       </TooltipContent>
     </Tooltip>
