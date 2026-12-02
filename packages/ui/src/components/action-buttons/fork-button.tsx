@@ -24,7 +24,7 @@ export function ForkButton({ onFork, disabled }: ForkButtonProps) {
       </TooltipTrigger>
       <TooltipContent>
         <p className="flex items-center gap-1">
-          Fork session <KeyboardShortcut>⌘+Y</KeyboardShortcut>
+          Fork session <KeyboardShortcut>{typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac') ? '⌘+Y' : 'CTRL+Y'}</KeyboardShortcut>
         </p>
       </TooltipContent>
     </Tooltip>

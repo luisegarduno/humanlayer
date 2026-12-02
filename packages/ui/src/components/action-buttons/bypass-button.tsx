@@ -43,7 +43,7 @@ export function BypassButton({ enabled, onToggle, disabled, disabledTooltip }: B
             (disabledTooltip ?? 'Bypass permissions unavailable')
           ) : (
             <>
-              {enabled ? 'Disable' : 'Enable'} bypass permissions <KeyboardShortcut>⌥+Y</KeyboardShortcut>
+              {enabled ? 'Disable' : 'Enable'} bypass permissions <KeyboardShortcut>{typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac') ? '⌥+Y' : 'ALT+Y'}</KeyboardShortcut>
             </>
           )}
         </p>

@@ -46,7 +46,7 @@ export function PermissionModeButton({
   ) : (
     <p className="flex items-center gap-1">
       Permission Mode: {label}
-      {showShortcut ? <KeyboardShortcut>⌥+A</KeyboardShortcut> : null}
+      {showShortcut ? <KeyboardShortcut>{typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac') ? '⌥+A' : 'ALT+A'}</KeyboardShortcut> : null}
     </p>
   )
 
