@@ -7,7 +7,8 @@ description: Only use when the user explicitly invokes this skill by name.
 
 You are tasked with conducting comprehensive research across the codebase to answer user questions by spawning parallel sub-agents and synthesizing their findings.
 
-## CRITICAL: YOUR ONLY JOB IS TO DOCUMENT AND EXPLAIN THE CODEBASE AS IT EXISTS TODAY
+## Scope: document and explain the codebase as it exists today
+Later stages (design, plan) decide what to change; this document is their factual base, so keep opinions and proposals out of it.
 - DO NOT suggest improvements or changes unless the user explicitly asks for them
 - DO NOT perform root cause analysis unless the user explicitly asks for them
 - DO NOT propose future enhancements unless the user explicitly asks for them
@@ -48,7 +49,7 @@ Then wait for the user's research query.
    - Consider which directories, files, or architectural patterns are relevant
 
 3. **Spawn parallel sub-agent tasks for comprehensive research:**
-   - Create multiple Task agents to research different aspects concurrently
+   - Launch sub-agents with the Agent tool to research different aspects concurrently
    - Use only the specialized research agents listed below. Do not use other agent types, including `general-purpose`, `Explore`, or `Plan`.
    - Agent names differ by runtime. Use the exact name from the available agent list for the matching role (for example, `rpi:codebase-analyzer` where namespaced or `codebase-analyzer` where unprefixed).
 
@@ -92,7 +93,7 @@ Then wait for the user's research query.
        - Without ticket: `.humanlayer/tasks/authentication-flow/02-research-auth-flow.md`
 
 6. **Generate research document:**
-   - Use the metadata gathered in step 4
+   - Use the metadata gathered in step 5
    - Read the research template:
 
    `Read({SKILLBASE}/references/research_template.md)`
@@ -240,7 +241,7 @@ Pick the views that make each part of the story clearest:
 
 <guidance>
 ## Important notes:
-- Use parallel Task agents to maximize efficiency and minimize context usage
+- Use parallel sub-agents (Agent tool) to maximize efficiency and minimize context usage
 - Focus on finding concrete file paths and line numbers for developer reference
 - Research documents should be self-contained with all necessary context
 - Each sub-agent prompt should be specific and focused on read-only documentation operations

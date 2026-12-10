@@ -127,8 +127,9 @@ export const TOOL_DESCRIPTIONS = {
 	get_artifact_comments:
 		'Get all comments on an artifact (plan.md, research.md, etc). Returns threaded comments in XML format with truncated IDs for referencing in update/reply tools.',
 	update_artifact_comments:
-		'Update comments on an artifact - mark as resolved or deleted. Use truncated IDs from get_artifact_comments.',
-	reply_to_artifact_comment: 'Reply to a comment on an artifact. Use truncated ID from get_artifact_comments.',
+		'Mark comments on an artifact as resolved or deleted. Takes the artifact filename and one or more truncated comment IDs (the last 12 characters shown by get_artifact_comments), and applies the same resolved and/or deleted value to every listed comment; pass at least one of resolved or deleted. Returns a summary of the updated comments, or an error message.',
+	reply_to_artifact_comment:
+		'Reply to a comment thread on an artifact. Takes the artifact filename, the truncated comment ID from get_artifact_comments, and the reply text (Markdown supported). Returns the new reply ID (last 12 characters), or an error message.',
 	get_diff_comments:
 		'Get ordered diff comment threads for the current task, including code anchors and exact short IDs for reply and update tools.',
 	reply_to_diff_comment:

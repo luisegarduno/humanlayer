@@ -13,7 +13,7 @@ Return exactly one intent:
 - research: The user wants to explore, understand, inspect, debug, query, fetch, or gather facts. This includes questions, checking logs, fetching an issue, and investigating a bug without asking for a fix.
 - design: The user asks to plan, design, spec, or decide how to make a change, but does not ask to make the change yet.
 - implementation: The user asks to change code or behavior. This includes fixing, updating, adding, removing, building, refactoring, or implementing something.
-- unknown: The request has too little information, is ambiguous, or does not fit either class.
+- unknown: The request has too little information, is ambiguous, or does not fit any of the intents above.
 
 If the request asks both to investigate or plan and to make a change, choose implementation.
 

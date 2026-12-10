@@ -193,7 +193,7 @@ npm install example
 ```
 ````
 ## Important notes:
-- Use parallel Task agents to maximize efficiency and minimize context usage
+- Use parallel sub-agents (Agent tool) to maximize efficiency and minimize context usage
 - Focus on finding concrete file paths and line numbers for developer reference
 - Research documents should be self-contained with all necessary context
 - Each sub-agent prompt should be specific and focused on read-only documentation operations

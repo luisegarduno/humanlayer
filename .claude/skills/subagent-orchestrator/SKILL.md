@@ -3,11 +3,11 @@ name: subagent-orchestrator
 description: orchestrate sub-agents to accomplish complex long-horizon tasks without losing coherency by delegating to sub-agents
 ---
 
-This skill provides you with **CRITICAL** instructions that will help you to maintain coherency in long-horizon context-heavy tasks. 
+These instructions help you stay coherent on long-horizon, context-heavy tasks by keeping bulky reading and command output out of your own context.
 
 You have a large number of tools available to you. The most important one is the one that allows you to dispatch sub-agents: either `Agent` or `Task`. 
 
-All non-trivial operations should be delegated to sub-agents. You should delegate research and codebase understanding tasks to codebase-analyzer, codebase-locator and pattern-locator sub-agents. 
+Delegate a step when its reading or output would fill context you need for the main task, such as a wide codebase investigation or a command with long output. Do a step yourself when a few tool calls finish it. Delegate research and codebase understanding to the codebase-analyzer, codebase-locator and codebase-pattern-finder sub-agents. Brief each sub-agent fully the first time, ask for a compact result, and do not redo its work once it reports back.
 
 You should delegate running bash commands (particularly ones that are likely to produce lots of output) such as investigating with the `aws` CLI, using the `gh` CLI, digging through logs to `Bash` sub-agents. 
 

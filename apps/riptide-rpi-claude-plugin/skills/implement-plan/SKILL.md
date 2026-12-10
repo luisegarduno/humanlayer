@@ -16,7 +16,7 @@ If you were provided with a path to a plan file, proceed with the plan.
 If you were provided with a task artifact directory like `.humanlayer/tasks/<task slug>` you should list the contents with `ls -La` to locate the plan file inside of it, e.g. `ls -La .humanlayer/tasks/<task slug>`. Do NOT use Glob or Grep or `ls` without `-L` or with `-l`, as the directory may be a symlink.
 
 ### 1. Launch Implementer Agent
-Use the Task tool with `subagent_type=implementer-agent` to implement the current phase. Provide clear instructions about which phase to implement.
+Use the Agent tool with `subagent_type=rpi:implementer-agent` (`implementer-agent` where agent names are unprefixed) to implement the current phase. Provide clear instructions about which phase to implement.
 
 Example:
 ```

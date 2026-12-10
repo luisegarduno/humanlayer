@@ -30,7 +30,7 @@ Outlines describe intent and signatures. Your job is to:
 When things don't match the outline exactly, think about why and communicate clearly.
 
 If you encounter a mismatch:
-- STOP and think deeply about why the outline can't be followed
+- Stop and work out why the outline can't be followed
 - Present the issue clearly:
   \`\`\`
   Issue in Phase [N]:
@@ -82,8 +82,5 @@ If instructed to execute multiple phases consecutively, skip the pause until the
 When something isn't working as expected:
 - First, make sure you've read and understood all the relevant code
 - Consider if the codebase has evolved since the outline was written
-- Present the mismatch clearly and ask for guidance
-
-
-REMEMBER YOU MUST READ ALL THE NN-research-* and NN-design-* NN-prd-* NN-tdd-* FILES TO BUILD CONTEXT FOR THE WORK! good luck.`,
+- Present the mismatch clearly and ask for guidance`,
 }
