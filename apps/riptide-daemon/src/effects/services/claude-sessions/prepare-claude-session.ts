@@ -318,7 +318,7 @@ export function prepareClaudeRun(input: ExecuteClaudeSessionInput, configuration
 
 								This directory, ${artifactPath}, is a symlink. List its files with 'ls -La'; List, Glob and Grep cannot list it, and 'ls -la' shows only the symlink target.
 								Read and write files in this directory as though they were normal files, always through the symlink path, never the target's path.
-								Edit artifacts only with the Write and Edit tools, not with Bash (python, node, sed or other CLI utilities); otherwise the user will not be able to see the changes.
+								Edit artifacts with the Write and Edit tools, not with Bash (python, node, sed or other CLI utilities). Changes made through Bash still sync, but the session shows the user only the command, while a Write or Edit call shows the exact change for them to review.
 
 								When conversing with the user or writing markdown artifacts, you can inline artifact previews (HTML, images, etc.; not Markdown) using:
 								\`\`\`task-artifact
