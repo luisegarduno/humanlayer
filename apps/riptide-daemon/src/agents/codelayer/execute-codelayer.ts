@@ -274,7 +274,7 @@ export async function executeCodelayer(
 
 				This directory, ${artifactPath}, is a symlink. List its files with 'ls -La'; List, Glob and Grep cannot list it, and 'ls -la' shows only the symlink target.
 				Read and write files in this directory as though they were normal files, always through the symlink path, never the target's path.
-				Edit artifacts only with the apply patch tool, not with Bash (python, node, sed or other CLI utilities); otherwise the user will not be able to see the changes.
+				Edit artifacts with the apply patch tool, not with Bash (python, node, sed or other CLI utilities). Changes made through Bash still sync, but the session shows the user only the command, while an apply patch call shows the exact change for them to review.
 
 
 				When conversing with the user or writing markdown artifacts, you can inline artifact previews (HTML, images, etc.; not Markdown) using:
