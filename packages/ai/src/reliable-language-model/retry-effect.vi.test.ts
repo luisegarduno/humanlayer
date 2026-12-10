@@ -1,3 +1,4 @@
+import { APICallError } from '@ai-sdk/provider'
 import { describe, effect, expect, vi } from '@effect/vitest'
 import { Duration, Effect, Exit, Fiber, Layer, Schedule } from 'effect'
 import { TestClock } from 'effect/testing'
@@ -107,6 +108,49 @@ describe('retryEffect', () => {
 			expect(result).toBe('ok')
 			expect(action).toHaveBeenCalledTimes(3)
 			expect(onAnyError).toHaveBeenCalledTimes(2)
+		}),
+	)
+
+	effect('does not retry a provider error marked not retryable', () =>
+		Effect.gen(function* () {
+			const badRequest = new APICallError({
+				message: 'invalid request',
+				url: 'https://api.anthropic.com/v1/messages',
+				requestBodyValues: {},
+				statusCode: 400,
+				isRetryable: false,
+			})
+			const onAnyError = vi.fn()
+			const action = makeAction([{ fail: badRequest }])
+
+			const exit = yield* retryEffect(action).pipe(
+				Effect.provide(makeTestLayer({ schedule: Schedule.recurs(2), onAnyError })),
+				Effect.exit,
+			)
+
+			expect(Exit.isFailure(exit)).toBe(true)
+			expect(action).toHaveBeenCalledTimes(1)
+			expect(onAnyError).toHaveBeenCalledTimes(1)
+		}),
+	)
+
+	effect('retries a provider error marked retryable', () =>
+		Effect.gen(function* () {
+			const overloaded = new APICallError({
+				message: 'overloaded',
+				url: 'https://api.anthropic.com/v1/messages',
+				requestBodyValues: {},
+				statusCode: 529,
+				isRetryable: true,
+			})
+			const action = makeAction([{ fail: overloaded }, { succeed: 'ok' }])
+
+			const result = yield* retryEffect(action).pipe(
+				Effect.provide(makeTestLayer({ schedule: Schedule.recurs(2) })),
+			)
+
+			expect(result).toBe('ok')
+			expect(action).toHaveBeenCalledTimes(2)
 		}),
 	)
 })

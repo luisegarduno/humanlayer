@@ -6,7 +6,7 @@ import { buildMatrix } from '../_lib/matrix'
 // 15s timeout for AI calls
 
 const MATRIX = buildMatrix({
-	anthropic: { label: 'anthropic-sonnet', modelId: 'claude-sonnet-4-6' },
+	anthropic: { label: 'anthropic-sonnet', modelId: 'claude-sonnet-5' },
 	openai: { label: 'openai-gpt-5', modelId: 'gpt-5' },
 })
 

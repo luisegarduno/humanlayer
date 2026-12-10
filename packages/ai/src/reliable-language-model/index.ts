@@ -2,4 +2,5 @@ export type { CreateReliableLanguageModelConfig } from './create-reliable-langua
 export { createReliableLanguageModel } from './create-reliable-language-model'
 export { handleRetries } from './handle-retries'
 export { retryEffect } from './retry-effect'
+export { type UsageLogger, withUsageLogging } from './usage-logging'
 export { defaultLmRetrySchedule, LmRetryScheduleService, OnLmErrorService, OnLmFailureService } from './services'

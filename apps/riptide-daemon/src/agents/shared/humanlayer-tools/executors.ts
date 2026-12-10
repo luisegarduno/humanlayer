@@ -433,12 +433,19 @@ export async function executeLibraryResearcher(
 			language: input.language,
 		})
 
+		if (!result.success) {
+			return {
+				success: true,
+				data: `No answer: the documentation found for ${input.package_name} did not answer this question. The researcher asked for more detail:\n\n${result.response}\n\nCall library_researcher again with a more specific question (library version, API name, use case), or answer from the code in this repository.`,
+			}
+		}
 		return { success: true, data: result.response }
 	} catch (error) {
 		logger.error({ error, packageName: input.package_name }, 'library_researcher executor failed')
+		const reason = error instanceof Error ? error.message : String(error)
 		return {
 			success: false,
-			error: "I'm sorry, I encountered an error while researching that library. Please try again or rephrase your question.",
+			error: `library_researcher could not reach the documentation service (${reason}). Retry once; if it fails again, continue without it.`,
 		}
 	}
 }
