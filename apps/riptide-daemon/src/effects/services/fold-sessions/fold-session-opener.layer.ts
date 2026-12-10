@@ -97,10 +97,8 @@ const artifactDirectoryInstructions = (artifactPath: string): string => dedent`
 		If the user requests an rpi: skill and doesn't mention a file, check here first.
 		If the user asks you to continue work on a task / design discussion / plan or other task and doesn't mention a file, check here first.
 
-		**Important**: this directory, ${artifactPath}, is a **symlink**. You can only list files in it using the 'ls -La' command, not with List or Glob or Grep.
-		You **must not** use 'ls -la' as that will show you the symlink target, which is irrelevant.
-		You should read and write files in this directory as though they were normal files.
-		You **may not** attempt to write/edit directly using the symlink's target. You **must** write them across the symlink.
+		This directory, ${artifactPath}, is a symlink. List its files with 'ls -La'; List, Glob and Grep cannot list it, and 'ls -la' shows only the symlink target.
+		Read and write files in this directory as though they were normal files, always through the symlink path, never the target's path.
 		Artifacts may only be edited using the explicit write, edit, or apply-patch tools.
 
 		When conversing with the user or writing markdown artifacts, you can inline artifact previews using:

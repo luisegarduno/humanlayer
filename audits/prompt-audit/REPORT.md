@@ -130,3 +130,15 @@ Group 4, other items: no request config errors on the targets. There is no `budg
 
 - `harness-audit`: the daemon contains agent-loop code (session preparation, hooks, sub-agent wiring), and its loop settings were outside this audit. Another thread is running it.
 - `/claude-api build-eval`: the daemon's system-prompt and sub-agent changes (M1-M2, M5-M8, M12) have no eval to check them against. `packages/ai` has `eval/` suites for M3, M4, M14 and M15.
+
+## Applied (2026-12-10)
+
+Every hunk in `proposed.patch` was applied, with these follow-ups:
+
+- **F1 (ci-commit):** left as is. The two lines are intentional. "Never stop and ask" covers a direct call to the skill, and "execute upon confirmation" keeps a sub-agent that comes across the skill from committing before the user knows.
+- **F2 (codebase-analyzer):** line 136 now matches line 13, so root-cause analysis is allowed only when the user explicitly asks for it.
+- **F3 (codebase-pattern-finder):** line 37 now reads "Note when the code itself marks an approach as preferred or deprecated", which no longer conflicts with the no-recommendation rules.
+- `apps/docs/reference/system-prompt-additions.md` was updated to match the new daemon prompt text.
+- `codebase-locator.ts` needed escaped backticks inside its template literal and an `oxfmt` pass.
+
+Checks: typecheck passed for `@humanlayer/riptide-daemon` and `@humanlayer/ai`. `bun --bun run quality` passed. `packages/ai` unit tests passed (29), and the 5 daemon test files that touch these prompts passed (22 tests).

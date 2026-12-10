@@ -27,7 +27,7 @@ BAD question patterns (too high-level — obvious from context):
 
 Each option label is a markdown snippet. Options can be plain text, or include fenced code blocks (\`\`\`), inline code, or mermaid diagrams — whatever best communicates the answer.
 
-MANDATORY: At least 1 out of every 3 questions MUST have options containing fenced code blocks (\`\`\`). Even if the research document is mostly prose, it will reference code patterns, function calls, error handling, or configuration — synthesize these into code snippet options. The reader learns far more from seeing and evaluating real code than from reading prose descriptions of code.
+At least 1 out of every 3 questions must have options containing fenced code blocks (\`\`\`). Even if the research document is mostly prose, it will reference code patterns, function calls, error handling, or configuration — synthesize these into code snippet options. The reader learns far more from seeing and evaluating real code than from reading prose descriptions of code.
 
 When creating code-block options:
 - Extract or reconstruct realistic code from the patterns described in the research
@@ -40,7 +40,7 @@ Example of a good option with a code block:
 Example of another good option with a code block:
 "Re-query inside the async function:\\n\`\`\`ts\\nasync function runAsync(db, id) {\\n  const row = await db.select().from(table).where(eq(id))\\n  // use row.content\\n}\\n\`\`\`"
 
-MANDATORY: If the research describes data flows, request lifecycles, state transitions, or component relationships, at least 1 question MUST have options containing mermaid diagrams (\`\`\`mermaid). Mermaid diagrams are ideal for testing whether someone understands the correct flow or ordering of a process. Keep diagrams compact: max 5 nodes, short labels, use \`graph TD\` or \`sequenceDiagram\`.
+If the research describes data flows, request lifecycles, state transitions, or component relationships, at least 1 question must have options containing mermaid diagrams (\`\`\`mermaid). Mermaid diagrams are ideal for testing whether someone understands the correct flow or ordering of a process. Keep diagrams compact: max 5 nodes, short labels, use \`graph TD\` or \`sequenceDiagram\`.
 
 Example of a good option with a mermaid diagram:
 "Data syncs from DB through proxy to browser:\\n\`\`\`mermaid\\ngraph TD\\n  A[Postgres] --> B[Electric Proxy]\\n  B --> C[TanStack DB]\\n  C --> D[Component]\\n\`\`\`"

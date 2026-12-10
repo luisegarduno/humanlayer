@@ -5,7 +5,7 @@ This repository is a monorepo created by the HumanLayer team. It uses TurboRepo 
 ## Repository structure
 There are three package directories / workspaces in this project:
 
-* `apps/` which are top-level applications. It contains
+* `apps/` which are top-level applications. The main ones are listed below; `apps/` also holds `database-maintenance-function`, `devstack`, `docs`, `riptide-claude-code-plugin`, `riptide-electron`, `riptide-humanlayer-claude-plugin`, `riptide-opencode-plugin`, `riptide-pi-extension`, and `stale-daemon-sweeper`.
     * `cli` (`@humanlayer/cli`), HumanLayer CLI for daemon management and authentication
     * `linear-cli` (`@humanlayer/linear-cli`), Linear CLI tool
     * `updater-server` (`@humanlayer/updater-server`), AWS Lambda server for app update distribution via S3
@@ -24,8 +24,8 @@ There are three package directories / workspaces in this project:
     * `riptide-api-contract` (`@humanlayer/riptide-api-contract`), has TWO exported contracts: the Daemon side of the contrat, which the `riptide-daemon` uses against the `riptide-api`, and the API side of the contract, which the `riptide-ui` calls against the API. They use different authorization processes and middlewares in `riptide-api`, hence the two separate route hierarchies.
     * `riptide-electron-rpc` (`@humanlayer/riptide-electron-rpc`), defines Effect RPC contracts and transport protocol constants shared by the Electron main process and Riptide renderer.
 
-* `packages/` are shared libraries which are used by apps, for example types or implementation libraries that need to be swappable:
-    * `ai` (`@humanlayer/ai`), collection of AI agents (doc researcher, session summarizer, task generator) using Anthropic SDK and Vercel AI SDK
+* `packages/` are shared libraries which are used by apps, for example types or implementation libraries that need to be swappable. The main ones are listed below; `packages/` also holds `billing`, `effect-proper-lockfile`, `git-attribution`, `integration-tests`, `pulumi-helpers`, `schemas`, the `session-sdk-*` packages, `streams`, `vitest-config`, and `y-durable-streams`:
+    * `ai` (`@humanlayer/ai`), collection of AI agents (doc researcher, session and task title generators, task intent classifier, next-step extractor) using the Vercel AI SDK with Anthropic models and an optional OpenAI fallback
     * `db` (`@humanlayer/db`), the drizzle ORM postgres database schemas that are used by mutations; exported schemas are also used by client-side code since this package does not contain postres driver/connection logic and is intended to be isomorphic - apps must provide their own db collection
     * `logger` (`@humanlayer/logger`), a logger package for use by the apps in this repo. Provides browser-safe console transports, as well as bun & node tarnsports. Inspired by pino.
     * `sync` (`@humanlayer/sync`), TanStack DB collection synchronization utilities and error handling for Electric SQL integration
@@ -137,7 +137,7 @@ list the recent log files with:
 
 ## 📋 WORKTREES
 
-- use `scripts/create-worktree.sh` to create a worktree with the ticket number and two words to describe the branch
+- use `scripts/create_worktree.sh` to create a worktree with the ticket number and two words to describe the branch
 - use the linear branch name if known, otherwise use ENG-XXXX-twomore-words
 - syntax `./scripts/create_worktree.sh ENG-XXXX-twomore-words BRANCH_NAME`
 - if no ticket just picka  branch name `./scripts/create_worktree.sh three-short-words three-short-words`
@@ -158,7 +158,7 @@ If you are working in `.humanlayer/tasks`, you MUST use `Bash(ls ...)` to explor
 
 ## Contributing
 
-* This is a turborepo monorepo! Dependencies should only be installed into the package that it is needed in (e.g. `apps/riptide-ui`, `contracts/cloud-contract`, etc. - `cd apps/riptide-ui && bun install ...`)
+* This is a turborepo monorepo! Dependencies should only be installed into the package that it is needed in (e.g. `apps/riptide-ui`, `contracts/riptide-api-contract`, etc. - `cd apps/riptide-ui && bun install ...`)
 * `bun` should be used in all cases instead of `npm`, `yarn` or `pnpm`
 
 ## Linear

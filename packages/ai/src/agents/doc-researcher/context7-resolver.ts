@@ -13,7 +13,6 @@ import type { Context7Library } from './types'
 
 const LibrarySelectionSchema = z.object({
 	selectedIndex: z.number().describe('Index of the best matching library (0-based)'),
-	reasoning: z.string().describe('Brief explanation of why this library was selected'),
 })
 
 // TODO needs better implementation prompt, also include package name and library carried through

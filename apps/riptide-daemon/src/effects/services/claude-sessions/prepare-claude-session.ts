@@ -75,10 +75,8 @@ function isWorktreeTiming(value: string | null | undefined): value is WorktreeTi
 function baseSystemPromptAdditions(): string[] {
 	return [
 		dedent`
-			When you launch one or more sub-agents with the Agent tool, you MUST NOT launch it in the background.
-			You MUST NOT specify the 'run_in_background' option, or the 'resume' option.
-			You MUST NOT specify the 'model' unless the user explicitly asks you to.
-			Obeying these instructions is CRITICAL to ensure the Agent tool performs properly.
+			Run sub-agents from the Agent tool in the foreground: leave out the 'run_in_background' and 'resume' options, because the Agent tool does not work correctly with them in this harness.
+			Leave out the 'model' option unless the user asks for a specific model.
 		`,
 		dedent`
 			When you are writing markdown artifacts and/or inline markdown blocks in the chat, do not add line breaks for the purposes of simulating line wrapping - the artifact viewer and chat renderer wrap lines automatically.
@@ -319,11 +317,9 @@ export function prepareClaudeRun(input: ExecuteClaudeSessionInput, configuration
 								If the user requests an rpi: skill and doesn't mention a file, check here first.
 								If the user asks you to continue work on a task / design discussion / plan or other task and doesn't mention a file, check here first.
 
-								**Important**: this directory, ${artifactPath}, is a **symlink**. You can only list files in it using the 'ls -La' command, not with List or Glob or Grep.
-								You **must not** use 'ls -la' as that will show you the symlink target, which is irrelevant.
-								You should read and write files in this directory as though they were normal files.
-								You **may not** attempt to write/edit directly using the symlink's target. You **must** write them across the symlink.
-								**IMPORTANT**: you MUST NOT ever edit artifacts with the Bash tool using python, node, sed, or other CLI utilities. Artifacts may only be edited using the explicit write and edit tools. Otherwise the user will not be able to see the changes.
+								This directory, ${artifactPath}, is a symlink. List its files with 'ls -La'; List, Glob and Grep cannot list it, and 'ls -la' shows only the symlink target.
+								Read and write files in this directory as though they were normal files, always through the symlink path, never the target's path.
+								Edit artifacts only with the Write and Edit tools, not with Bash (python, node, sed or other CLI utilities); otherwise the user will not be able to see the changes.
 
 								When conversing with the user or writing markdown artifacts, you can inline artifact previews (HTML, images, etc.; not Markdown) using:
 								\`\`\`task-artifact
