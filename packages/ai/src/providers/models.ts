@@ -4,13 +4,15 @@ import type { LanguageModelV3 } from '@ai-sdk/provider'
 import * as Sentry from '@sentry/core'
 
 import { logger } from '../logger'
-import { createReliableLanguageModel } from '../reliable-language-model'
+import { createReliableLanguageModel, type UsageLogger, withUsageLogging } from '../reliable-language-model'
 
 export type ModelAlias = 'sonnet' | 'haiku'
 
+const logUsage: UsageLogger = (entry) => logger.info({ event: 'ai_usage', ...entry }, 'AI language model usage')
+
 const PRIMARY: Record<ModelAlias, LanguageModelV3> = {
-	sonnet: anthropic('claude-sonnet-5'),
-	haiku: anthropic('claude-haiku-4-5'),
+	sonnet: withUsageLogging(anthropic('claude-sonnet-5'), 'sonnet', logUsage),
+	haiku: withUsageLogging(anthropic('claude-haiku-4-5'), 'haiku', logUsage),
 }
 
 const isFallbackEnabled = Boolean(process.env.OPENAI_API_KEY?.trim())
@@ -23,8 +25,8 @@ if (!isFallbackEnabled) {
 // when the key is missing (which would otherwise fail at first inference call).
 const FALLBACK: Record<ModelAlias, LanguageModelV3> | null = isFallbackEnabled
 	? {
-			sonnet: openai('gpt-5'),
-			haiku: openai('gpt-5-mini'),
+			sonnet: withUsageLogging(openai('gpt-5'), 'sonnet', logUsage),
+			haiku: withUsageLogging(openai('gpt-5-mini'), 'haiku', logUsage),
 		}
 	: null
 

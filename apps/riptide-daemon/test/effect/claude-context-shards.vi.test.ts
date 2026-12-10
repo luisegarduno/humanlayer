@@ -36,7 +36,7 @@ function makeInput(
 }
 
 describe('Effect-backed Claude context shards', () => {
-	it.effect('loads enabled shards only for a fresh launch', () => {
+	it.effect('renders the same shards block on launch, resume and fork', () => {
 		const listEnabledContextShards = vi.fn(async () => ({ data: shards }))
 		const layer = Layer.succeed(DaemonApi, {
 			listEnabledContextShards: () => Effect.promise(listEnabledContextShards),
@@ -53,10 +53,12 @@ describe('Effect-backed Claude context shards', () => {
 				}),
 			)
 
+			// The system prompt is not replayed on resume, so a resumed or forked run must render
+			// the same block as the launch to keep the conversation's prompt prefix unchanged.
 			expect(fresh).toEqual(expect.any(String))
-			expect(resumed).toBeNull()
-			expect(forked).toBeNull()
-			expect(listEnabledContextShards).toHaveBeenCalledTimes(1)
+			expect(resumed).toBe(fresh)
+			expect(forked).toBe(fresh)
+			expect(listEnabledContextShards).toHaveBeenCalledTimes(3)
 		}).pipe(Effect.provide(layer))
 	})
 

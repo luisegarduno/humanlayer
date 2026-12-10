@@ -52,8 +52,16 @@ export interface BuildClaudeQueryOptionsInput {
 	readonly inheritedEnv: NodeJS.ProcessEnv
 }
 
-/** Models that reject `budget_tokens` thinking and only run adaptive thinking. */
-const ADAPTIVE_ONLY_CLAUDE_MODELS: ReadonlySet<string> = new Set(['claude-opus-5-5', 'claude-sonnet-5-5'])
+/**
+ * Models that predate adaptive thinking (Claude 4.5 and older) and still take a fixed thinking budget.
+ * Every other model gets adaptive thinking: the budget form returns a 400 on Opus 5.5 / 5 / 4.8 / 4.7,
+ * Sonnet 5.5 / 5, Haiku 5.5 and every Fable model, and is deprecated on Opus 4.6 / Sonnet 4.6.
+ * Aliases (`opus`, `sonnet`, `haiku`) resolve to current models, so they get adaptive thinking too.
+ * Set for: claude-opus-5-5 (target of the Dec 2026 harness audit).
+ */
+function usesFixedThinkingBudget(model: string | null): boolean {
+	return model !== null && /(?:opus|sonnet|haiku)-4-5/.test(model)
+}
 
 /** Derives the complete SDK option value without acquiring any run resources. */
 export function buildClaudeQueryOptions(input: BuildClaudeQueryOptionsInput): Options {
@@ -63,10 +71,9 @@ export function buildClaudeQueryOptions(input: BuildClaudeQueryOptionsInput): Op
 	}
 
 	const effort = (input.session.effort ?? undefined) as Options['effort']
-	const thinking: Options['thinking'] =
-		input.session.model !== null && ADAPTIVE_ONLY_CLAUDE_MODELS.has(input.session.model)
-			? { type: 'adaptive' }
-			: { type: 'enabled', budgetTokens: 31999, display: 'summarized' }
+	const thinking: Options['thinking'] = usesFixedThinkingBudget(input.session.model)
+		? { type: 'enabled', budgetTokens: 31999, display: 'summarized' }
+		: { type: 'adaptive', display: 'summarized' }
 	const plugins: NonNullable<Options['plugins']> = [{ type: 'local', path: input.rpiPluginPath }]
 	if (input.humanlayerPluginPath) {
 		plugins.push({ type: 'local', path: input.humanlayerPluginPath })

@@ -1,7 +1,7 @@
 import { anthropic, createAnthropic } from '@ai-sdk/anthropic'
 import { openai } from '@ai-sdk/openai'
 import type { LanguageModelV3 } from '@ai-sdk/provider'
-import { createReliableLanguageModel } from '@humanlayer/ai/reliable-language-model'
+import { createReliableLanguageModel, type UsageLogger, withUsageLogging } from '@humanlayer/ai/reliable-language-model'
 
 import { Sentry } from '../instrument'
 import { logger } from '../logger'
@@ -23,10 +23,13 @@ const SECONDARY: Record<RiptideModelAlias, LanguageModelV3> = {
 	sonnet: openai('gpt-5'),
 }
 
+const logUsage: UsageLogger = (entry) => logger.info({ event: 'ai_usage', ...entry }, 'AI language model usage')
+
 export function createRiptideReliableLanguageModel(alias: RiptideModelAlias): LanguageModelV3 {
 	return createReliableLanguageModel({
-		primary: PRIMARY[alias],
-		secondary: SECONDARY[alias],
+		// Wrapped one by one, so a call the fallback serves is logged under the fallback's model ID.
+		primary: withUsageLogging(PRIMARY[alias], alias, logUsage),
+		secondary: withUsageLogging(SECONDARY[alias], alias, logUsage),
 		onAnyError: (error) => {
 			Sentry.addBreadcrumb({
 				category: 'ai-inference',
@@ -68,5 +71,7 @@ export function createRiptideReliableLanguageModel(alias: RiptideModelAlias): La
  */
 export function createFeatureLanguageModel(alias: RiptideModelAlias): LanguageModelV3 {
 	const apiKey = process.env.FEATURE_ANTHROPIC_API_KEY?.trim()
-	return apiKey ? createAnthropic({ apiKey })(ANTHROPIC_MODEL_IDS[alias]) : createRiptideReliableLanguageModel(alias)
+	return apiKey
+		? withUsageLogging(createAnthropic({ apiKey })(ANTHROPIC_MODEL_IDS[alias]), alias, logUsage)
+		: createRiptideReliableLanguageModel(alias)
 }

@@ -25,7 +25,7 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 const OUTPUT_DIR = join(import.meta.dir, '../../eval-results')
 
 const MATRIX = buildMatrix({
-	anthropic: { label: 'anthropic-sonnet', modelId: 'claude-sonnet-4-6' },
+	anthropic: { label: 'anthropic-sonnet', modelId: 'claude-sonnet-5' },
 	openai: { label: 'openai-gpt-5', modelId: 'gpt-5' },
 })
 

@@ -91,8 +91,9 @@ function baseSystemPromptAdditions(): string[] {
 
 export function loadClaudeContextShards(input: ExecuteClaudeSessionInput) {
 	return Effect.gen(function* () {
-		if (input.resumeSessionId || input.forkMeta) return null
-
+		// Load shards on resume and fork too: the system prompt is not part of the resumed transcript,
+		// so skipping them here sends a different system prompt than the one the conversation started
+		// with, which breaks the cached prefix and the thinking blocks preserved for it.
 		const api = yield* DaemonApi
 		const { session } = input.context
 		const enabledShards = yield* api.listEnabledContextShards({}).pipe(

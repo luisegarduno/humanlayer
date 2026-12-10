@@ -7,6 +7,9 @@ import { searchContext7WithResolution } from './context7-resolver'
 import { exaContext } from './exa-client'
 import type { DualSourceResult } from './types'
 
+/** Shown to the model in place of results when a source errors, so it is not read as "nothing found". */
+const SEARCH_FAILED = 'This search failed with an error, so these results are missing, not empty.'
+
 /**
  * Fetch documentation from both Exa and Context7 concurrently.
  * Gracefully handles individual source failures - if one source fails,
@@ -32,7 +35,7 @@ async function fetchExa(question: string, packageName: string, language: string)
 		return response.response
 	} catch (error) {
 		console.warn('Exa fetch failed, continuing with other sources:', error)
-		return null
+		return SEARCH_FAILED
 	}
 }
 
@@ -42,6 +45,6 @@ async function fetchContext7(question: string, packageName: string, language: st
 		return result.rawResponse
 	} catch (error) {
 		console.warn('Context7 fetch failed, continuing with other sources:', error)
-		return null
+		return SEARCH_FAILED
 	}
 }
